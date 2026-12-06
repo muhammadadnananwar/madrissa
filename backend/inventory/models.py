@@ -4,12 +4,14 @@ from django.db.models import F
 from django.utils import timezone
 
 from academics.models import Room
+from core.branching import branch_field
 from core.models import TimeStamped
 
 User = settings.AUTH_USER_MODEL
 
 
 class Vendor(TimeStamped):
+    branch = branch_field()
     name = models.CharField(max_length=150)
     contact_person = models.CharField(max_length=150, blank=True)
     phone = models.CharField(max_length=30, blank=True)
@@ -21,6 +23,7 @@ class Vendor(TimeStamped):
 
 
 class AssetCategory(TimeStamped):
+    branch = branch_field(shared=True)
     name = models.CharField(max_length=100)
 
     class Meta:
@@ -31,6 +34,7 @@ class AssetCategory(TimeStamped):
 
 
 class Asset(TimeStamped):
+    branch = branch_field()
     class Condition(models.TextChoices):
         NEW = "new", "New"
         GOOD = "good", "Good"
@@ -55,6 +59,7 @@ class Asset(TimeStamped):
 
 
 class StockItem(TimeStamped):
+    branch = branch_field()
     name = models.CharField(max_length=150, help_text="e.g. Rice, Chalk, Registers, Quran copies")
     category = models.CharField(max_length=60, blank=True)
     unit = models.CharField(max_length=20, default="pcs")

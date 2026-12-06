@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from accounts.models import User
 from accounts.serializers import user_payload
 from core.audit import audit
+from core.branching import current_scope
 from core.roles import (ACADEMIC, ADMISSION, FRONT_DESK, HOSTEL, HR, R, Role, STAFF_ROLES, STUDENT_VIEWERS, has_role,
                         is_admin)
 from core.scopes import by_student, by_user, children_qs, teacher_section_ids, visible_student_ids, visible_user_ids
@@ -32,7 +33,7 @@ def user_form_fields(with_roles=None):
         {"name": "first_name", "label": "First name", "type": "string", "required": True},
         {"name": "last_name", "label": "Last name", "type": "string", "required": False},
         {"name": "father_name", "label": "Father's name", "type": "string", "required": False},
-        {"name": "gender", "label": "Gender", "type": "choice", "choices": GENDER, "required": False},
+        {"name": "gender", "label": "Gender", "type": "choice", "choices": GENDER, "required": True},
         {"name": "date_of_birth", "label": "Date of birth", "type": "date", "required": False},
         {"name": "cnic", "label": "CNIC / B-Form", "type": "string", "required": False},
         {"name": "phone", "label": "Phone", "type": "string", "required": False},
@@ -42,6 +43,8 @@ def user_form_fields(with_roles=None):
         {"name": "username", "label": "Login username", "type": "string", "required": False, "help": "Auto-generated if empty"},
         {"name": "password", "label": "Login password", "type": "string", "required": False,
          "help": "Leave empty to auto-generate (create) or keep unchanged (edit)"},
+        {"name": "branch", "label": "Branch", "type": "fk", "resource": "branches", "required": False,
+         "help": "Super admin: the campus this person belongs to (defaults to the branch selected at the top)"},
     ]
     if with_roles:
         f.insert(0, {"name": "role", "label": "Portal role", "type": "choice", "required": True,
@@ -139,6 +142,7 @@ class AdmissionApplicationViewSet(BaseModelViewSet):
     search_fields = ["application_no", "full_name", "father_name", "phone", "guardian_phone"]
     filterset_fields = ["status", "source", "program", "session", "department", "class_level", "gender", "needs_hostel",
                         "requests_scholarship"]
+    claim_shared = True  # website applications without a campus are claimed by the branch that handles them
     label, group, icon = "Admission Applications", "Admissions", "inbox"
     list_fields = ["application_no", "full_name", "father_name", "program", "department", "aggregate", "source", "status", "created_at"]
     ui_actions = [{"name": "enroll", "label": "Enroll student", "roles": ADMISSION,
@@ -151,23 +155,29 @@ class AdmissionApplicationViewSet(BaseModelViewSet):
         app = self.get_object()
         if app.status == AdmissionApplication.Status.ENROLLED:
             return Response({"detail": "Already enrolled."}, status=400)
+        scope = current_scope()
+        branch_id = app.branch_id or (scope.branch_id if scope else None)
+        if not branch_id:
+            return Response({"detail": "Set the application's branch first (or pick a branch at the top)."}, status=400)
+        if not app.branch_id:
+            app.branch_id = branch_id
         first, _, last = app.full_name.partition(" ")
         username = f"std{timezone.now():%y}{secrets.token_hex(2)}"
         password = secrets.token_urlsafe(6)
         user = User(username=username, role=R.STUDENT, first_name=first, last_name=last, father_name=app.father_name,
                     gender=app.gender, date_of_birth=app.date_of_birth, cnic=app.cnic, phone=app.phone, email=app.email,
-                    address=app.address, city=app.city, must_change_password=True)
+                    address=app.address, city=app.city, must_change_password=True, branch_id=branch_id)
         if app.photo:
             user.photo = app.photo
         user.set_password(password)
         user.save()
         relation = app.guardian_relation if app.guardian_relation in Guardian.Relation.values else "other"
-        guardian = Guardian.objects.filter(phone=app.guardian_phone).first() or Guardian.objects.create(
+        guardian = Guardian.objects.filter(phone=app.guardian_phone, branch_id=branch_id).first() or Guardian.objects.create(
             name=app.guardian_name, relation=relation, phone=app.guardian_phone, cnic=app.guardian_cnic,
-            occupation=app.guardian_occupation, address=app.address, email=app.email)
-        n = Student.objects.count() + 1
+            occupation=app.guardian_occupation, address=app.address, email=app.email, branch_id=branch_id)
+        n = Student._base_manager.count() + 1  # admission numbers are unique across all branches
         adm_no = f"{timezone.now():%Y}-{n:04d}"
-        while Student.objects.filter(admission_no=adm_no).exists():
+        while Student._base_manager.filter(admission_no=adm_no).exists():
             n += 1
             adm_no = f"{timezone.now():%Y}-{n:04d}"
         student = Student.objects.create(

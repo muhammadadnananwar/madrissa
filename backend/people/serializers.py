@@ -4,8 +4,10 @@ from django.db import transaction
 from rest_framework import serializers
 
 from accounts.models import User
+from core.branching import current_scope
+from core.models import Branch
 from core.roles import R
-from core.serializers import LabeledModelSerializer
+from core.serializers import LabeledModelSerializer, VisibleId
 
 from .models import (AdmissionDocument, Achievement, AdmissionApplication, DisciplinaryRecord, Employee, EmploymentHistory, Guardian,
                      MedicalRecord, PersonDocument, Qualification, Student, StudentPromotion, VisitorLog)
@@ -26,7 +28,26 @@ class PersonSerializerMixin:
             if name not in fields:
                 fields[name] = serializers.CharField(write_only=True, required=False, allow_blank=True, allow_null=True)
         fields["user"].required = False
+        scope = current_scope()
+        if scope and not scope.is_super:
+            fields["branch"] = serializers.HiddenField(default=None)  # always the user's own branch
+        else:
+            fields["branch"] = serializers.PrimaryKeyRelatedField(queryset=Branch.objects.all(), write_only=True,
+                                                                  required=False, allow_null=True)
         return fields
+
+    def _branch_id(self, validated, user=None):
+        """Branch for the login account: the super admin may choose, everyone else gets their own."""
+        chosen = validated.pop("branch", None)
+        scope = current_scope()
+        if scope is None:
+            return getattr(chosen, "id", None) or getattr(user, "branch_id", None)
+        if not scope.is_super:
+            return scope.branch_id
+        branch_id = getattr(chosen, "id", None) or (user.branch_id if user else None) or scope.branch_id
+        if not branch_id:
+            raise serializers.ValidationError({"branch": "Select a branch (or pick one in the branch selector at the top)."})
+        return branch_id
 
     allowed_roles = None  # roles this serializer may assign; None = only default_role
 
@@ -50,14 +71,17 @@ class PersonSerializerMixin:
     def create(self, validated):
         udata = self._split(validated)
         password = udata.pop("password", "") or ""
+        branch_id = self._branch_id(validated)
         if not validated.get("user"):
             if not udata.get("first_name"):
                 raise serializers.ValidationError({"first_name": "First name is required."})
+            if not udata.get("gender"):
+                raise serializers.ValidationError({"gender": "Gender is required."})
             username = udata.pop("username", "") or f"{self.username_prefix}{secrets.token_hex(3)}"
-            if User.objects.filter(username=username).exists():
+            if User._base_manager.filter(username=username).exists():
                 raise serializers.ValidationError({"username": "Username already taken."})
             udata["role"] = udata.get("role") or self.default_role
-            user = User(username=username, **udata)
+            user = User(username=username, branch_id=branch_id, **udata)
             password = password or secrets.token_urlsafe(6)
             user.set_password(password)
             user.must_change_password = True
@@ -72,12 +96,13 @@ class PersonSerializerMixin:
         password = udata.pop("password", "")
         username = udata.pop("username", "")
         user = instance.user
+        user.branch_id = self._branch_id(validated, user)
         for k, v in udata.items():
             if k == "role" and not v:
                 continue
             setattr(user, k, v)
         if username and username != user.username:
-            if User.objects.filter(username=username).exclude(pk=user.pk).exists():
+            if User._base_manager.filter(username=username).exclude(pk=user.pk).exists():
                 raise serializers.ValidationError({"username": "Username already taken."})
             user.username = username
         if password:
@@ -94,6 +119,8 @@ class PersonSerializerMixin:
                 data[f] = v.isoformat() if hasattr(v, "isoformat") else v
         data["full_name"] = u.display_name
         data["role"] = u.role
+        data["branch"] = u.branch_id
+        data["branch_label"] = str(u.branch) if u.branch_id else None
         req = self.context.get("request")
         data["photo"] = req.build_absolute_uri(u.photo.url) if u.photo and req else None
         if getattr(self, "_generated_password", None):
@@ -120,6 +147,9 @@ class EmployeeSerializer(PersonSerializerMixin, LabeledModelSerializer):
         fields = "__all__"
 
 
+MALE_RELATIONS = ("father", "brother", "uncle", "grandfather")
+
+
 class GuardianSerializer(LabeledModelSerializer):
     """Optionally creates a parent-portal login for the guardian."""
 
@@ -134,12 +164,13 @@ class GuardianSerializer(LabeledModelSerializer):
     def _maybe_login(self, obj, data):
         if data.get("create_login") and not obj.user_id:
             username = data.get("login_username") or f"par{secrets.token_hex(3)}"
-            if User.objects.filter(username=username).exists():
+            if User._base_manager.filter(username=username).exists():
                 raise serializers.ValidationError({"login_username": "Username already taken."})
             pwd = data.get("login_password") or secrets.token_urlsafe(6)
             first, _, last = obj.name.partition(" ")
+            gender = {"mother": "female"}.get(obj.relation, "male" if obj.relation in MALE_RELATIONS else "")
             u = User(username=username, role=R.PARENT, first_name=first, last_name=last, phone=obj.phone, email=obj.email,
-                     cnic=obj.cnic, address=obj.address, must_change_password=True)
+                     cnic=obj.cnic, address=obj.address, must_change_password=True, branch_id=obj.branch_id, gender=gender)
             u.set_password(pwd)
             u.save()
             obj.user = u
@@ -235,7 +266,7 @@ class VisitorLogSerializer(LabeledModelSerializer):
 
 
 class PromoteSerializer(serializers.Serializer):
-    student_ids = serializers.ListField(child=serializers.IntegerField(), allow_empty=False)
-    to_section = serializers.IntegerField(required=False, allow_null=True)
+    student_ids = serializers.ListField(child=VisibleId("people.Student"), allow_empty=False)
+    to_section = VisibleId("academics.Section", required=False, allow_null=True)
     result = serializers.ChoiceField(choices=StudentPromotion.Result.choices, default="promoted")
     remarks = serializers.CharField(required=False, allow_blank=True, default="")

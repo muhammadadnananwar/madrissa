@@ -82,13 +82,21 @@ class Command(BaseCommand):
             self.library_hostel_transport_inventory()
             self.communication()
             self.website()
+            self.branches()
         # Public website content (University of Muhammadia Saifia) — runs after the transaction above
         call_command("seed_website", reset=True)
         self.stdout.write(self.style.SUCCESS("Demo data created.\n"))
-        self.stdout.write("Super admin: admin / admin123")
+        self.stdout.write("Super admin: admin / admin123  (switch branches from the portal header)")
+        self.stdout.write("Branches: Main Campus and Banaat Campus (principal.bnt, nazima.bnt, accountant.bnt, ustadha.bnt, "
+                          "ustadha.amina, bnt.student1-8, bnt.parent1-3)")
         self.stdout.write(f"All other demo users use password: {PASSWORD}")
         for u in User.objects.exclude(username="admin").order_by("role", "username")[:60]:
             self.stdout.write(f"  {u.get_role_display():38} {u.username}")
+
+    # ------------------------------------------------------------------ branches
+    def branches(self):
+        """Everything above is the main campus; seed_branches adds a girls' campus (branch & gender scoping)."""
+        call_command("seed_branches", stdout=self.stdout)
 
     # ------------------------------------------------------------------ helpers
     def user(self, username, role, first, last="", **extra):

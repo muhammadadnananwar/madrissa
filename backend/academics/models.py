@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 
+from core.branching import branch_field
 from core.models import TimeStamped
 
 User = settings.AUTH_USER_MODEL
@@ -77,6 +78,7 @@ class ClassLevel(TimeStamped):
 
 
 class Room(TimeStamped):
+    branch = branch_field()
     class Kind(models.TextChoices):
         CLASSROOM = "classroom", "Classroom"
         HALL = "hall", "Hall"
@@ -96,6 +98,7 @@ class Room(TimeStamped):
 
 
 class Section(TimeStamped):
+    branch = branch_field()
     class Shift(models.TextChoices):
         MORNING = "morning", "Morning"
         EVENING = "evening", "Evening"
@@ -159,6 +162,7 @@ class TeacherAssignment(TimeStamped):
 
 
 class TimeSlot(TimeStamped):
+    branch = branch_field(shared=True)
     name = models.CharField(max_length=40, help_text="e.g. Period 1, After Fajr")
     start_time = models.TimeField()
     end_time = models.TimeField()
@@ -201,6 +205,7 @@ class TimetableEntry(TimeStamped):
 
 
 class Holiday(TimeStamped):
+    branch = branch_field(shared=True)
     class Kind(models.TextChoices):
         ISLAMIC = "islamic", "Islamic (Eid, Ashura...)"
         NATIONAL = "national", "National"

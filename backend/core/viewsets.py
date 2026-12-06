@@ -12,10 +12,12 @@ from django.db import models
 from django.http import HttpResponse
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from .audit import audit
+from .branching import current_scope, has_own_branch, rule_for
 from .permissions import RolePermission
-from .roles import ALL, has_role, is_admin
+from .roles import ALL, R, has_role, is_admin, is_super_admin
 from .serializers import AUTO_USER_FIELDS
 
 REGISTRY = {}    # resource_key -> viewset class (filled automatically)
@@ -52,6 +54,8 @@ class BaseModelViewSet(viewsets.ModelViewSet):
     owner_field = None      # FK to User auto-filled with request.user
     owner_edit = False      # True / callable(obj, user): owners may edit
     read_only = False
+    super_only = False      # only the super admin may see / manage (e.g. branches)
+    claim_shared = False    # branch staff editing a row without a branch claim it for their branch
     ui_actions = []         # @action config: [{name, label, roles, input, confirm, style, row}]
 
     # --- portal metadata ----------------------------------------------------
@@ -81,18 +85,26 @@ class BaseModelViewSet(viewsets.ModelViewSet):
     # --- permission helpers (classmethods so metadata can use them) ----------
     @classmethod
     def can_read_all(cls, user):
+        if cls.super_only:
+            return is_super_admin(user)
         return is_admin(user) or has_role(user, _roles(cls.read_roles))
 
     @classmethod
     def can_write(cls, user):
+        if cls.super_only:
+            return not cls.read_only and is_super_admin(user)
         return not cls.read_only and (is_admin(user) or has_role(user, _roles(cls.write_roles)))
 
     @classmethod
     def can_create(cls, user):
+        if cls.super_only:
+            return cls.can_write(user)
         return not cls.read_only and (cls.can_write(user) or (bool(cls.create_roles) and has_role(user, _roles(cls.create_roles))))
 
     @classmethod
     def can_list(cls, user):
+        if cls.super_only:
+            return is_super_admin(user)
         return cls.can_read_all(user) or cls.can_write(user) or cls.scope is not None or cls.can_create(user)
 
     @classmethod
@@ -106,6 +118,8 @@ class BaseModelViewSet(viewsets.ModelViewSet):
     def in_menu(cls, user):
         if not cls.menu:
             return False
+        if cls.super_only:
+            return is_super_admin(user)
         if is_admin(user):
             return True
         if cls.menu_roles is not None:
@@ -141,19 +155,49 @@ class BaseModelViewSet(viewsets.ModelViewSet):
         extra = {f: user for f in AUTO_USER_FIELDS if f in names}
         if self.owner_field and (not self.can_write(user) or not serializer.validated_data.get(self.owner_field)):
             extra[self.owner_field] = user
+        self.check_branch_on_create(serializer)
         self.validate_create(serializer, extra)
         obj = serializer.save(**extra)
         audit(self.request, "create", obj, self.resource_key, serializer.validated_data)
         self.after_save(obj, created=True)
 
     def perform_update(self, serializer):
+        self.check_shared_row(serializer.instance)
         obj = serializer.save()
         audit(self.request, "update", obj, self.resource_key, serializer.validated_data)
         self.after_save(obj, created=False)
 
     def perform_destroy(self, instance):
+        self.check_shared_row(instance, deleting=True)
         audit(self.request, "delete", instance, self.resource_key)
         instance.delete()
+
+    # --- branch rules --------------------------------------------------------------
+    def check_branch_on_create(self, serializer):
+        """A super admin working on "All branches" must say which branch a new row belongs to."""
+        model = serializer.Meta.model
+        scope = current_scope()
+        if not (scope and scope.is_super and scope.branch_id is None and has_own_branch(model)):
+            return
+        data = serializer.validated_data
+        if data.get("branch") or rule_for(model).shared:
+            return
+        if model._meta.label == "accounts.User" and data.get("role") == R.SUPER_ADMIN:
+            return
+        raise ValidationError({"branch": "Select a branch (or pick one in the branch selector at the top)."})
+
+    def check_shared_row(self, obj, deleting=False):
+        """Rows shared by all branches can only be changed by the super admin."""
+        if not has_own_branch(type(obj)) or obj.branch_id is not None:
+            return
+        scope = current_scope()
+        if not scope or scope.is_super:
+            return
+        if self.claim_shared:
+            if not deleting:
+                obj.branch_id = scope.branch_id
+            return
+        raise PermissionDenied("This record is shared by all branches; only the super admin can change it.")
 
     def validate_create(self, serializer, extra):
         """Hook: raise ValidationError / PermissionDenied, or add to ``extra``."""

@@ -4,12 +4,14 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from core.branching import branch_field
 from core.models import TimeStamped
 
 User = settings.AUTH_USER_MODEL
 
 
 class BookCategory(TimeStamped):
+    branch = branch_field(shared=True)
     name = models.CharField(max_length=100, help_text="e.g. Tafseer, Hadith, Fiqh, Seerah, Arabic Grammar")
     description = models.CharField(max_length=200, blank=True)
 
@@ -22,6 +24,7 @@ class BookCategory(TimeStamped):
 
 
 class Book(TimeStamped):
+    branch = branch_field()
     class Language(models.TextChoices):
         ARABIC = "arabic", "Arabic"
         URDU = "urdu", "Urdu"

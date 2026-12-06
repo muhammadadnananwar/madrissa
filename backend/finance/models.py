@@ -7,6 +7,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from academics.models import AcademicYear, ClassLevel, Department
+from core.branching import branch_field
 from core.models import TimeStamped
 from people.models import Employee, Student
 
@@ -58,6 +59,7 @@ class Method(models.TextChoices):
 
 
 class FeeHead(TimeStamped):
+    branch = branch_field(shared=True)
     class Kind(models.TextChoices):
         ADMISSION = "admission", "Admission"
         TUITION = "tuition", "Tuition"
@@ -80,6 +82,7 @@ class FeeHead(TimeStamped):
 
 
 class FeeStructure(TimeStamped):
+    branch = branch_field(shared=True)
     class Frequency(models.TextChoices):
         MONTHLY = "monthly", "Monthly"
         ONCE = "once", "One time"
@@ -250,6 +253,7 @@ class Payment(TimeStamped):
 
 
 class Donor(TimeStamped):
+    branch = branch_field()
     name = models.CharField(max_length=150)
     phone = models.CharField(max_length=30, blank=True)
     email = models.EmailField(blank=True)
@@ -266,6 +270,7 @@ class Donor(TimeStamped):
 
 
 class Donation(TimeStamped):
+    branch = branch_field()
     class Status(models.TextChoices):
         PLEDGED = "pledged", "Pledged (online form)"
         RECEIVED = "received", "Received"
@@ -296,6 +301,7 @@ class Donation(TimeStamped):
 
 
 class ExpenseCategory(TimeStamped):
+    branch = branch_field(shared=True)
     name = models.CharField(max_length=100)
     description = models.CharField(max_length=200, blank=True)
 
@@ -307,6 +313,7 @@ class ExpenseCategory(TimeStamped):
 
 
 class Expense(TimeStamped):
+    branch = branch_field()
     class Status(models.TextChoices):
         PENDING = "pending", "Pending approval"
         APPROVED = "approved", "Approved / paid"
@@ -336,6 +343,7 @@ class Expense(TimeStamped):
 
 
 class OtherIncome(TimeStamped):
+    branch = branch_field()
     title = models.CharField(max_length=200, help_text="e.g. Rent, sale of produce, government grant")
     fund = models.CharField(max_length=15, choices=Fund.choices, default=Fund.GENERAL)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
@@ -354,13 +362,14 @@ class OtherIncome(TimeStamped):
 
 
 class Budget(TimeStamped):
+    branch = branch_field()
     academic_year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE)
     category = models.ForeignKey(ExpenseCategory, on_delete=models.CASCADE)
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     notes = models.CharField(max_length=200, blank=True)
 
     class Meta:
-        unique_together = ("academic_year", "category")
+        unique_together = ("branch", "academic_year", "category")
 
     def __str__(self):
         return f"{self.academic_year} {self.category}: {self.amount}"

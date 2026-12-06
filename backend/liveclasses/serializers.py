@@ -1,7 +1,7 @@
 from django.conf import settings
 from rest_framework import serializers
 
-from core.serializers import LabeledModelSerializer
+from core.serializers import LabeledModelSerializer, VisibleId
 
 from .models import LiveClass, LiveClassParticipant
 
@@ -47,10 +47,10 @@ class EndClassSerializer(serializers.Serializer):
 class RecurringScheduleSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=200)
     description = serializers.CharField(required=False, allow_blank=True, default="")
-    section = serializers.IntegerField(required=False, allow_null=True)
-    course = serializers.IntegerField(required=False, allow_null=True)
+    section = VisibleId("academics.Section", required=False, allow_null=True)
+    course = VisibleId("lms.Course", required=False, allow_null=True)
     subject = serializers.IntegerField(required=False, allow_null=True)
-    teacher = serializers.IntegerField(required=False, allow_null=True)
+    teacher = VisibleId("accounts.User", required=False, allow_null=True)
     provider = serializers.ChoiceField(choices=LiveClass.Provider.choices, default=settings.LIVE_CLASS_DEFAULT_PROVIDER)
     time = serializers.TimeField()
     duration_minutes = serializers.IntegerField(min_value=5, max_value=600, default=45)

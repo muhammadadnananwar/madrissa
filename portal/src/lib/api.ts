@@ -14,6 +14,9 @@ export type User = {
   student?: { id: number; admission_no: string; section: string | null; section_id: number | null };
   employee?: { id: number; employee_no: string; designation: string };
   children?: { id: number; user_id: number; name: string; admission_no: string; section: string | null }[];
+  is_super_admin?: boolean;
+  branch?: Branch | null;
+  branches?: Branch[];
   [k: string]: any;
 };
 export type Session = { access: string; refresh: string; user: User };
@@ -34,6 +37,20 @@ export function updateUser(user: User) {
 }
 export function clearSession() {
   localStorage.removeItem(KEY);
+  localStorage.removeItem(BRANCH_KEY);
+}
+
+/* ---- branch selection (super admin only; everyone else is fixed to their own branch by the server) ---- */
+const BRANCH_KEY = "madrasa.portal.branch";
+export type Branch = { id: number; name: string; code: string; city?: string };
+
+/** The branch the super admin is working in: an id, or "" for all branches. */
+export function selectedBranch(): string {
+  return getSession()?.user?.is_super_admin ? localStorage.getItem(BRANCH_KEY) || "" : "";
+}
+export function selectBranch(id: string | number | null) {
+  if (id) localStorage.setItem(BRANCH_KEY, String(id));
+  else localStorage.removeItem(BRANCH_KEY);
 }
 
 export class ApiError extends Error {
@@ -92,6 +109,8 @@ export async function api<T = any>(path: string, opts: Opts = {}, retry = true):
   const headers: Record<string, string> = {};
   const s = getSession();
   if (s?.access && opts.auth !== false) headers.Authorization = `Bearer ${s.access}`;
+  const branch = selectedBranch();
+  if (branch && opts.auth !== false) headers["X-Branch"] = branch;
   let body: BodyInit | undefined;
   if (opts.body instanceof FormData) body = opts.body;
   else if (opts.body !== undefined) {

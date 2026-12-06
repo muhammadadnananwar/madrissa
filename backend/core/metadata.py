@@ -2,8 +2,9 @@
 from django.db import models
 
 from .audit import _jsonable
-from .roles import has_role, is_admin
-from .serializers import AUTO_USER_FIELDS
+from .branching import current_scope, has_own_branch
+from .roles import has_role, is_admin, is_super_admin
+from .serializers import AUTO_USER_FIELDS, SUPER_ONLY_FIELDS
 from .viewsets import MODEL_KEYS
 
 
@@ -77,7 +78,15 @@ def describe_viewset(vs, user):
         for fd in fields:
             if fd["name"] == vs.owner_field:
                 fd["readonly"] = fd["hidden"] = True
+    super_admin = is_super_admin(user)
+    for fd in fields:
+        if fd["name"] in SUPER_ONLY_FIELDS and not super_admin:
+            fd["readonly"] = fd["hidden"] = True
+            fd["required"] = False
     list_fields = vs.list_fields or [fd["name"] for fd in fields if fd["type"] not in ("text", "json", "m2m", "file", "image")][:6]
+    scope = current_scope()
+    if super_admin and scope and scope.branch_id is None and has_own_branch(model) and "branch" not in list_fields:
+        list_fields = [*list_fields, "branch"]  # "All branches": show which branch each row belongs to
     actions = [{k: v for k, v in a.items() if k != "roles"} for a in vs.ui_actions
                if is_admin(user) or has_role(user, vs.roles_for_action(a["name"]))]
     editable = vs.can_write(user) or (bool(vs.owner_edit) and not vs.read_only)

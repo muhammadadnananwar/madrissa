@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 from academics.models import Section, Subject, TimeSlot
+from core.branching import branch_field
 from core.models import TimeStamped
 from people.models import Employee, Student
 
@@ -86,6 +87,7 @@ def _device_key():
 
 class BiometricDevice(TimeStamped):
     """A fingerprint / face / card attendance terminal (ZKTeco and compatible, or any brand via API/CSV)."""
+    branch = branch_field()
 
     class Protocol(models.TextChoices):
         PUSH = "push", "Push — ZKTeco ADMS / iclock (device sends punches to the server)"

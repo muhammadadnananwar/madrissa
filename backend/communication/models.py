@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from academics.models import Section
+from core.branching import branch_field
 from core.models import TimeStamped
 from core.roles import Role
 
@@ -11,6 +12,7 @@ User = settings.AUTH_USER_MODEL
 
 
 class Announcement(TimeStamped):
+    branch = branch_field(shared=True)
     class Priority(models.TextChoices):
         NORMAL = "normal", "Normal"
         IMPORTANT = "important", "Important"
@@ -71,6 +73,7 @@ class Message(TimeStamped):
 
 
 class Event(TimeStamped):
+    branch = branch_field(shared=True)
     class Kind(models.TextChoices):
         ISLAMIC = "islamic", "Islamic occasion"
         ACADEMIC = "academic", "Academic"
@@ -112,6 +115,7 @@ class Event(TimeStamped):
 
 
 class Complaint(TimeStamped):
+    branch = branch_field()
     class Status(models.TextChoices):
         OPEN = "open", "Open"
         IN_PROGRESS = "in_progress", "In progress"

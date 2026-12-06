@@ -277,9 +277,14 @@ def documents_qs():
 # ------------------------------------------------------------------------------------------------- views
 
 
+def campuses_out():
+    from core.models import Branch
+    return [{"id": b.id, "name": b.name, "city": b.city} for b in Branch.objects.filter(is_active=True)]
+
+
 class SettingsView(Public):
     def get(self, request):
-        return ok(settings_out(request, WebsiteSettings.load()))
+        return ok({**settings_out(request, WebsiteSettings.load()), "campuses": campuses_out()})
 
 
 class HomeView(Public):
@@ -698,7 +703,13 @@ class AdmissionSubmitView(PublicForm):
         number = f"UMS-{timezone.now():%Y}-{secrets.token_hex(3).upper()}"
         while AdmissionApplication.objects.filter(application_no=number).exists():
             number = f"UMS-{timezone.now():%Y}-{secrets.token_hex(3).upper()}"
+        from core.models import Branch
+        campus = data.get("campus")
+        branch = Branch.objects.filter(is_active=True, pk=campus).first() if str(campus or "").isdigit() else None
+        if branch is None and Branch.objects.filter(is_active=True).count() == 1:
+            branch = Branch.objects.get(is_active=True)  # single campus: no need to ask
         app = AdmissionApplication(
+            branch=branch,  # empty = not chosen; the admission office assigns it
             application_no=number, source="website", full_name=cut(p["fullName"], 150), father_name=cut(p["fatherName"], 150), gender=p["gender"],
             date_of_birth=parse_date(str(p["dateOfBirth"])[:10]), cnic=cnic, phone=cut(p["phone"], 30), email=cut(p.get("email"), 254).lower(),
             address=cut(p["address"], 1000), city=cut(p["city"], 80), province=cut(p.get("province"), 60),

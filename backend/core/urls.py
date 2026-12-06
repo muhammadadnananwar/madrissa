@@ -1,8 +1,13 @@
 from django.urls import path
+from rest_framework.routers import SimpleRouter
 
 from . import views
 
+router = SimpleRouter()
+router.register("branches", views.BranchViewSet)
+
 urlpatterns = [
+    *router.urls,
     path("health/", views.HealthView.as_view()),
     path("meta/", views.MetaView.as_view()),
     path("meta/<slug:key>/", views.ResourceMetaView.as_view()),

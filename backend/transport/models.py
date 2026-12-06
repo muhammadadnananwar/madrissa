@@ -2,12 +2,14 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from core.branching import branch_field
 from core.models import TimeStamped
 
 User = settings.AUTH_USER_MODEL
 
 
 class Vehicle(TimeStamped):
+    branch = branch_field()
     registration_no = models.CharField(max_length=30, unique=True)
     kind = models.CharField(max_length=30, default="Van", help_text="Bus, Van, Coaster...")
     capacity = models.PositiveIntegerField(default=15)
@@ -23,6 +25,7 @@ class Vehicle(TimeStamped):
 
 
 class Route(TimeStamped):
+    branch = branch_field()
     name = models.CharField(max_length=120)
     vehicle = models.ForeignKey(Vehicle, null=True, blank=True, on_delete=models.SET_NULL, related_name="routes")
     monthly_fare = models.DecimalField(max_digits=10, decimal_places=2, default=0)

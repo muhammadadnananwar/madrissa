@@ -3,14 +3,15 @@ from datetime import timedelta
 from django.db.models import Count, Q, Sum
 from django.http import Http404
 from django.utils import timezone
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .metadata import describe_viewset
 from .roles import ACADEMIC, ADMINS, FINANCE, HOSTEL, HR, LIBRARY, R, STUDENT_VIEWERS, Role, has_role, is_admin
-from .viewsets import REGISTRY
+from .serializers import BranchSerializer
+from .viewsets import REGISTRY, BaseModelViewSet
 
 # Menu groups in display order
 GROUP_ORDER = ["Academics", "People & Records", "Admissions", "Attendance", "Leaves", "Learning (LMS)", "Quran Programs",
@@ -109,3 +110,24 @@ class DashboardView(APIView):
     def get(self, request):
         from .dashboard import build_dashboard
         return Response(build_dashboard(request))
+
+
+class BranchViewSet(BaseModelViewSet):
+    """Campuses of the institution — managed by the super admin only."""
+    from .models import Branch
+    queryset = Branch.objects.all()
+    serializer_class = BranchSerializer
+    resource_key = "branches"
+    super_only = True
+    search_fields = ["name", "code", "city"]
+    filterset_fields = ["is_active", "city"]
+    label, group, icon = "Branches", "Administration", "building"
+    list_fields = ["name", "code", "city", "phone", "head", "is_active"]
+    description = "Campuses of the institution. Every user (except the super admin) and their data belong to one branch."
+
+    def perform_destroy(self, instance):
+        from django.db.models import ProtectedError
+        try:
+            super().perform_destroy(instance)
+        except ProtectedError:
+            raise ValidationError({"detail": "This branch still has users or records. Deactivate it instead."})

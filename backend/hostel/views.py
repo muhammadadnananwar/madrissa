@@ -9,6 +9,7 @@ from communication.services import notify
 from core.roles import ALL, HOSTEL, R, has_role
 from core.scopes import by_student, children_qs
 from core.viewsets import BaseModelViewSet
+from people.models import Student
 
 from . import serializers as s
 from .models import GatePass, Hostel, HostelAllocation, HostelRoom, MessMenu, RollCall
@@ -167,10 +168,13 @@ class RollCallSheetView(HostelAPIView):
         ser = s.RollCallSheetSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
-        for r in d["records"]:
+        # only students this user can see (own branch / gender) can be marked
+        valid = set(Student.objects.filter(id__in=[r["student"] for r in d["records"]]).values_list("id", flat=True))
+        records = [r for r in d["records"] if r["student"] in valid]
+        for r in records:
             RollCall.objects.update_or_create(student_id=r["student"], date=d["date"], defaults={
                 "is_present": r["is_present"], "remarks": r["remarks"], "recorded_by": request.user})
-        return Response({"detail": f"Roll call saved for {len(d['records'])} student(s)."})
+        return Response({"detail": f"Roll call saved for {len(records)} student(s)."})
 
 
 class OccupancyView(HostelAPIView):

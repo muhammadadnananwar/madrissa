@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 
 from academics.models import ClassLevel, Department, Section
+from core.branching import branch_field
 from core.models import TimeStamped
 
 User = settings.AUTH_USER_MODEL
@@ -22,6 +23,7 @@ class BloodGroup(models.TextChoices):
 
 
 class Guardian(TimeStamped):
+    branch = branch_field()
     class Relation(models.TextChoices):
         FATHER = "father", "Father"
         MOTHER = "mother", "Mother"
@@ -273,6 +275,7 @@ def _application_no():
 
 
 class AdmissionApplication(TimeStamped):
+    branch = branch_field(shared=True)
     class Status(models.TextChoices):
         SUBMITTED = "submitted", "Submitted"
         UNDER_REVIEW = "under_review", "Under review"
@@ -397,6 +400,7 @@ class AdmissionDocument(TimeStamped):
 
 
 class VisitorLog(TimeStamped):
+    branch = branch_field()
     name = models.CharField(max_length=150)
     phone = models.CharField(max_length=30, blank=True)
     cnic = models.CharField(max_length=30, blank=True)

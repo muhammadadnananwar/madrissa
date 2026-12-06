@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from core.serializers import LabeledModelSerializer
+from core.serializers import LabeledModelSerializer, VisibleId
 
 from .models import Book, BookCategory, BookIssue, BookReservation
 
@@ -42,7 +42,7 @@ class BookReservationSerializer(LabeledModelSerializer):
 
 
 class IssueBookSerializer(serializers.Serializer):
-    borrower = serializers.IntegerField()
+    borrower = VisibleId("accounts.User")
     due_date = serializers.DateField(required=False, allow_null=True)
     limit = serializers.IntegerField(required=False, default=5, min_value=1)
 

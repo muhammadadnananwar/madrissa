@@ -86,6 +86,12 @@ h3 { font-size: 1rem; }
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn svg { width: 20px; height: 20px; }
 .dot { position: absolute; top: 4px; right: 4px; min-width: 17px; height: 17px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 10px; display: grid; place-items: center; padding: 0 4px; }
+.branch-switch { display: flex; align-items: center; gap: .4rem; padding: .25rem .55rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-2); font-size: 13px; max-width: 260px; }
+.branch-switch.all { border-color: var(--gold, #e9be3b); background: #fdf6e0; }
+.branch-switch .branch-icon svg { width: 16px; height: 16px; display: block; }
+.branch-switch select { border: 0; background: transparent; font: inherit; color: var(--text); font-weight: 600; padding: .15rem .2rem; min-width: 0; max-width: 210px; cursor: pointer; }
+.branch-switch .branch-name { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 720px) { .branch-switch .branch-name { display: none; } }
 .user-chip { display: flex; align-items: center; gap: .5rem; cursor: pointer; padding: .25rem .5rem; border-radius: 8px; position: relative; }
 .user-chip:hover { background: var(--surface-2); }
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--brand-100); color: var(--brand-800); display: grid; place-items: center; font-weight: 700; overflow: hidden; flex: none; }

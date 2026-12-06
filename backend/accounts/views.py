@@ -9,6 +9,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import permissions, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -18,7 +19,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from core.audit import audit
 from core.models import AuditLog
-from core.roles import ADMINS, FRONT_DESK, HR, STAFF_ROLES
+from core.roles import ADMINS, FRONT_DESK, HR, STAFF_ROLES, is_super_admin
 from core.viewsets import BaseModelViewSet
 
 from .models import User
@@ -33,13 +34,19 @@ class UserViewSet(BaseModelViewSet):
     read_roles = HR + FRONT_DESK
     write_roles = HR
     search_fields = ["username", "first_name", "last_name", "email", "phone", "cnic"]
-    filterset_fields = ["role", "is_active", "gender", "city"]
+    filterset_fields = ["role", "is_active", "gender", "city", "branch"]
     label, group, icon = "User Accounts", "Administration", "users"
-    list_fields = ["username", "first_name", "last_name", "role", "phone", "is_active"]
+    list_fields = ["username", "first_name", "last_name", "role", "gender", "phone", "is_active"]
     ui_actions = [
         {"name": "reset_password", "label": "Reset password", "confirm": "Generate a new temporary password?", "roles": HR},
         {"name": "toggle_active", "label": "Activate / Deactivate", "confirm": "Change account status?", "roles": HR},
     ]
+
+    def get_object(self):
+        obj = super().get_object()
+        if self.action not in ("retrieve", "metadata") and is_super_admin(obj) and not is_super_admin(self.request.user):
+            raise PermissionDenied("Only a super admin can change a super admin account.")
+        return obj
 
     @action(detail=True, methods=["post"])
     def reset_password(self, request, pk=None):

@@ -1,12 +1,14 @@
 from django.conf import settings
 from django.db import models
 
+from core.branching import branch_field
 from core.models import TimeStamped
 
 User = settings.AUTH_USER_MODEL
 
 
 class LeaveType(TimeStamped):
+    branch = branch_field(shared=True)
     class AppliesTo(models.TextChoices):
         STAFF = "staff", "Staff"
         STUDENT = "student", "Students"

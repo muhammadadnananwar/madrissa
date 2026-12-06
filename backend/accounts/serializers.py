@@ -2,8 +2,9 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from core.models import AuditLog
-from core.roles import R
+from core.branching import unscoped
+from core.models import AuditLog, Branch
+from core.roles import R, is_super_admin
 from core.serializers import LabeledModelSerializer
 
 from .models import User
@@ -22,6 +23,13 @@ class UserSerializer(LabeledModelSerializer):
         data["full_name"] = instance.display_name
         data["role_display"] = instance.get_role_display()
         return data
+
+    def validate(self, attrs):
+        role = attrs.get("role", getattr(self.instance, "role", None))
+        gender = attrs.get("gender", getattr(self.instance, "gender", ""))
+        if role != R.SUPER_ADMIN and not gender and (self.instance is None or "gender" in attrs):
+            raise serializers.ValidationError({"gender": "Gender is required (it decides which records the person can see)."})
+        return attrs
 
     def validate_role(self, value):
         req = self.context.get("request")
@@ -55,6 +63,10 @@ class AuditLogSerializer(LabeledModelSerializer):
         fields = "__all__"
 
 
+def branch_payload(b):
+    return {"id": b.id, "name": b.name, "code": b.code, "city": b.city}
+
+
 def user_payload(user, request=None):
     """The current-user object returned at login and by /auth/me/."""
     photo = None
@@ -69,7 +81,12 @@ def user_payload(user, request=None):
         "address": user.address, "city": user.city, "name_arabic": user.name_arabic,
         "photo": photo, "must_change_password": user.must_change_password,
         "is_staff_member": user.is_staff_member, "is_superuser": user.is_superuser,
+        "is_super_admin": is_super_admin(user), "can_view_all_genders": user.can_view_all_genders,
+        "branch": branch_payload(user.branch) if user.branch_id else None,
     }
+    if data["is_super_admin"]:
+        with unscoped():
+            data["branches"] = [branch_payload(b) for b in Branch.objects.filter(is_active=True)]
     sp = getattr(user, "student_profile", None)
     if sp:
         data["student"] = {"id": sp.id, "admission_no": sp.admission_no, "section": str(sp.section) if sp.section else None,

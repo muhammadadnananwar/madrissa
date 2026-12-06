@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from core.serializers import LabeledModelSerializer
+from core.serializers import LabeledModelSerializer, VisibleId
 
 from .models import (Budget, Concession, Donation, Donor, Expense, ExpenseCategory, FeeHead, FeeStructure, Fund, Invoice,
                      InvoiceItem, Method, OtherIncome, Payment, Payslip, SalaryAdvance, SalaryComponent)
@@ -136,10 +136,10 @@ class GenerateInvoicesSerializer(serializers.Serializer):
     title = serializers.CharField(required=False, allow_blank=True)
     frequencies = serializers.ListField(child=serializers.ChoiceField(choices=FeeStructure.Frequency.choices),
                                         default=["monthly"])
-    section = serializers.IntegerField(required=False, allow_null=True)
+    section = VisibleId("academics.Section", required=False, allow_null=True)
     class_level = serializers.IntegerField(required=False, allow_null=True)
     department = serializers.IntegerField(required=False, allow_null=True)
-    student_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
+    student_ids = serializers.ListField(child=VisibleId("people.Student"), required=False)
 
 
 class LateFeeSerializer(serializers.Serializer):

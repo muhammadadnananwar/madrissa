@@ -1,5 +1,5 @@
 /** Portal shell: auth guard, sidebar, top bar, notifications, global search. */
-import { type User, clearSession, get, getSession, post, updateUser } from "./api";
+import { type User, clearSession, get, getSession, post, selectBranch, selectedBranch, updateUser } from "./api";
 import { iconSvg } from "./icons";
 import { navFor } from "./nav";
 import { $, clear, h, initials } from "./ui";
@@ -73,6 +73,30 @@ function renderUser(user: User) {
   document.addEventListener("click", () => menu.classList.add("hidden"));
 }
 
+/** Super admin: pick the branch every screen works on. Others: a read-only label of their own branch. */
+function renderBranch(user: User) {
+  const box = $("#branch-switch");
+  const pin = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>`;
+  if (user.is_super_admin) {
+    const branches = user.branches || [];
+    let current = selectedBranch();
+    if (current && !branches.some((b) => String(b.id) === current)) { selectBranch(null); current = ""; } // branch removed / deactivated
+    const select = h("select", { "aria-label": "Branch", title: "Branch you are working in" },
+      h("option", { value: "" }, "All branches"),
+      branches.map((b) => h("option", { value: String(b.id), selected: String(b.id) === current }, b.name)));
+    select.addEventListener("change", () => {
+      selectBranch((select as HTMLSelectElement).value || null);
+      location.reload(); // every module re-loads its data for the chosen branch
+    });
+    clear(box, h("span", { class: "branch-icon", html: pin }), select);
+    box.classList.toggle("all", !current);
+  } else if (user.branch) {
+    clear(box, h("span", { class: "branch-icon", html: pin }), h("span", { class: "branch-name" }, user.branch.name));
+    box.title = "Your branch";
+  } else return;
+  box.classList.remove("hidden");
+}
+
 async function logout() {
   const s = getSession();
   try { await post("auth/logout/", { refresh: s?.refresh }); } catch { /* ignore */ }
@@ -125,6 +149,7 @@ async function init(): Promise<User> {
   }
   document.body.dataset.role = user.role;
   renderUser(user);
+  renderBranch(user);
   renderNav(user);
   setupSearch(user);
   pollNotifications();

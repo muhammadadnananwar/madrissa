@@ -221,7 +221,7 @@ class WorkflowTests(DemoDataTestCase):
 
     def test_hifz_daily_sheet(self):
         from academics.models import Section
-        sec = Section.objects.get(class_level__name="Hifz Class")
+        sec = Section.objects.get(class_level__name="Hifz Class", name="Halqa A")
         c = self.client_for("qari.yusuf")
         sheet = c.get(f"/api/hifz/daily/?section={sec.id}")
         self.assertEqual(sheet.status_code, 200)
@@ -251,7 +251,7 @@ class WorkflowTests(DemoDataTestCase):
         from library.models import Book
         book = Book.objects.filter(available_copies__gt=0, is_reference_only=False).first()
         c = self.client_for("librarian")
-        borrower = User.objects.get(username="student20")
+        borrower = User.objects.get(username="student16")  # a boy: the (male) librarian only serves his own gender
         r = c.post(f"/api/books/{book.id}/issue/", {"borrower": borrower.id}, format="json")
         self.assertEqual(r.status_code, 200, r.content)
         r = c.post(f"/api/book-issues/{r.data['issue_id']}/return_book/", {}, format="json")

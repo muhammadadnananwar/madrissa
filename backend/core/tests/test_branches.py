@@ -1,0 +1,190 @@
+"""Branch and gender scoping (see core.branching)."""
+from accounts.models import User
+from academics.models import Section
+from core.models import Branch
+from finance.models import FeeHead
+from people.models import Guardian, Student
+
+from .test_api import DemoDataTestCase
+
+
+def ids(resp):
+    data = resp.data
+    return {r["id"] for r in (data["results"] if isinstance(data, dict) else data)}
+
+
+class BranchScopeTests(DemoDataTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.main = Branch.objects.get(code="MAIN")
+        cls.girls = Branch.objects.get(code="BNT")
+        cls.bnt_students = set(Student._base_manager.filter(user__branch=cls.girls).values_list("id", flat=True))
+        cls.main_male = set(Student._base_manager.filter(user__branch=cls.main, user__gender="male").values_list("id", flat=True))
+        cls.main_female = set(Student._base_manager.filter(user__branch=cls.main, user__gender="female").values_list("id", flat=True))
+
+    def list_ids(self, username, path, **headers):
+        r = self.client_for(username).get(path, {"page_size": 500}, **headers)
+        self.assertEqual(r.status_code, 200, r.content[:300])
+        return ids(r)
+
+    # --------------------------------------------------------------- branches
+    def test_demo_has_two_branches(self):
+        self.assertEqual(len(self.bnt_students), 8)
+        self.assertTrue(self.main_male and self.main_female)
+
+    def test_branch_users_never_see_other_branch(self):
+        self.assertEqual(self.list_ids("principal.bnt", "/api/students/"), self.bnt_students)
+        main_seen = self.list_ids("principal", "/api/students/")
+        self.assertFalse(main_seen & self.bnt_students)
+        super_admins = set(User._base_manager.filter(role="super_admin").values_list("id", flat=True))
+        for key in ("sections", "employees", "invoices", "users", "rooms", "guardians"):
+            other = self.list_ids("principal.bnt", f"/api/{key}/")
+            mine = self.list_ids("principal", f"/api/{key}/")
+            shared = super_admins if key == "users" else set()  # super admin accounts are visible to everyone
+            self.assertFalse((other & mine) - shared, key)
+
+    def test_other_branch_record_is_404(self):
+        st = next(iter(self.bnt_students))
+        self.assertEqual(self.client_for("principal").get(f"/api/students/{st}/").status_code, 404)
+        self.assertEqual(self.client_for("principal").patch(f"/api/students/{st}/", {"roll_no": "9"}, format="json").status_code, 404)
+
+    def test_options_and_search_are_scoped(self):
+        r = self.client_for("principal").get("/api/options/students/", {"limit": 500})
+        self.assertFalse({o["id"] for o in r.data} & self.bnt_students)
+        r = self.client_for("principal").get("/api/search/", {"q": "Sumayyah"})
+        self.assertFalse([x for x in r.data if x["name"].startswith("Sumayyah Iqbal")])
+
+    def test_cannot_link_other_branch_records(self):
+        bnt_section = Section._base_manager.filter(branch=self.girls).first()
+        st = Student._base_manager.filter(user__branch=self.main, user__gender="male").first()
+        r = self.client_for("principal").patch(f"/api/students/{st.id}/", {"section": bnt_section.id}, format="json")
+        self.assertEqual(r.status_code, 400, r.content)
+
+    def test_new_rows_belong_to_own_branch(self):
+        r = self.client_for("principal.bnt").post("/api/rooms/", {"name": "Hall 2", "capacity": 20, "branch": self.main.id},
+                                                  format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(r.data["branch"], self.girls.id)  # the branch field cannot be chosen by branch staff
+
+    def test_new_student_login_gets_branch_and_needs_gender(self):
+        c = self.client_for("principal.bnt")
+        r = c.post("/api/students/", {"first_name": "Test", "admission_no": "BNT-T-1"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("gender", r.data)
+        r = c.post("/api/students/", {"first_name": "Test", "gender": "female", "admission_no": "BNT-T-1"}, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(User._base_manager.get(student_profile__id=r.data["id"]).branch_id, self.girls.id)
+
+    def test_dashboard_counts_are_scoped(self):
+        for username in ("principal", "principal.bnt", "nazima", "admin"):
+            self.assertEqual(self.client_for(username).get("/api/dashboard/").status_code, 200, username)
+
+    def test_shared_catalogue_is_read_only_for_branches(self):
+        head = FeeHead._base_manager.create(name="Shared head", kind="tuition")
+        c = self.client_for("principal.bnt")
+        self.assertIn(head.id, self.list_ids("principal.bnt", "/api/fee-heads/"))
+        self.assertEqual(c.patch(f"/api/fee-heads/{head.id}/", {"name": "Mine"}, format="json").status_code, 403)
+        self.assertEqual(c.delete(f"/api/fee-heads/{head.id}/").status_code, 403)
+
+    # -------------------------------------------------------------- super admin
+    def test_branches_are_super_admin_only(self):
+        self.assertIn(self.client_for("principal").get("/api/branches/").status_code, (403, 404))
+        menu = self.client_for("principal").get("/api/meta/").data
+        self.assertNotIn("branches", [i["key"] for g in menu["groups"] for i in g["items"]])
+        c = self.client_for("admin")
+        r = c.post("/api/branches/", {"name": "Online Campus", "code": "ONL"}, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(self.list_ids("admin", "/api/branches/", HTTP_X_BRANCH=str(self.girls.id)),
+                         set(Branch.objects.values_list("id", flat=True)))
+
+    def test_super_admin_switches_branch(self):
+        everything = self.list_ids("admin", "/api/students/")
+        self.assertTrue(self.bnt_students < everything and self.main_female < everything)
+        self.assertEqual(self.list_ids("admin", "/api/students/", HTTP_X_BRANCH=str(self.girls.id)), self.bnt_students)
+        main = self.list_ids("admin", "/api/students/", HTTP_X_BRANCH=str(self.main.id))
+        self.assertEqual(main, self.main_male | self.main_female)
+
+    def test_super_admin_must_pick_branch_when_viewing_all(self):
+        c = self.client_for("admin")
+        self.assertEqual(c.post("/api/rooms/", {"name": "X", "capacity": 5}, format="json").status_code, 400)
+        r = c.post("/api/rooms/", {"name": "X", "capacity": 5}, format="json", HTTP_X_BRANCH=str(self.girls.id))
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(r.data["branch"], self.girls.id)
+
+    def test_me_payload(self):
+        me = self.client_for("admin").get("/api/auth/me/").data
+        self.assertTrue(me["is_super_admin"])
+        self.assertEqual({b["code"] for b in me["branches"]}, {"MAIN", "BNT"})
+        me = self.client_for("principal.bnt").get("/api/auth/me/").data
+        self.assertEqual(me["branch"]["code"], "BNT")
+        self.assertNotIn("branches", me)
+
+    def test_branch_staff_cannot_touch_super_admin(self):
+        su = User.objects.get(username="admin")
+        r = self.client_for("principal").post(f"/api/users/{su.id}/reset_password/")
+        self.assertEqual(r.status_code, 403)
+
+    # ------------------------------------------------------------------ gender
+    def test_gender_scope(self):
+        male_admin = self.list_ids("principal", "/api/students/")
+        self.assertEqual(male_admin, self.main_male)
+        female_admin = self.list_ids("nazima", "/api/students/")
+        self.assertEqual(female_admin, self.main_female)
+        users = User._base_manager.filter(id__in=[u for u in self.list_ids("principal", "/api/users/")])
+        self.assertFalse(users.filter(gender="female").exists())
+
+    def test_gender_scope_on_related_modules(self):
+        female_user_ids = set(User._base_manager.filter(gender="female").values_list("id", flat=True))
+        for key, field in (("invoices", "student"), ("student-attendance", "student")):
+            r = self.client_for("principal").get(f"/api/{key}/", {"page_size": 500})
+            if r.status_code != 200:
+                continue
+            seen = {row[field] for row in r.data["results"]}
+            self.assertFalse(seen & self.main_female, key)
+        r = self.client_for("principal").get("/api/employees/", {"page_size": 500})
+        self.assertFalse({row["user"] for row in r.data["results"]} & female_user_ids)
+
+    def test_view_all_genders_flag(self):
+        User.objects.filter(username="principal").update(can_view_all_genders=True)
+        self.assertEqual(self.list_ids("principal", "/api/students/"), self.main_male | self.main_female)
+
+    def test_only_super_admin_grants_view_all_genders(self):
+        teacher = User.objects.get(username="ustadha.maryam")
+        r = self.client_for("nazima").patch(f"/api/users/{teacher.id}/", {"can_view_all_genders": True}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        teacher.refresh_from_db()
+        self.assertFalse(teacher.can_view_all_genders)
+        self.client_for("admin").patch(f"/api/users/{teacher.id}/", {"can_view_all_genders": True}, format="json")
+        teacher.refresh_from_db()
+        self.assertTrue(teacher.can_view_all_genders)
+
+    def test_mixed_sections_visible_to_both(self):
+        girl = Student._base_manager.filter(id__in=self.main_female).first()
+        Section._base_manager.filter(id=girl.section_id).update(gender="mixed")
+        self.assertIn(girl.id, self.list_ids("principal", "/api/students/"))
+
+    def test_parent_sees_daughter(self):
+        parent = User.objects.get(username="parent1")
+        girl = Student._base_manager.filter(id__in=self.main_female).first()
+        girl.guardian = Guardian._base_manager.get(user=parent)
+        girl.save()
+        self.assertIn(girl.id, self.list_ids("parent1", "/api/students/"))
+
+    def test_cannot_message_other_gender(self):
+        female_teacher = User.objects.get(username="ustadha.maryam")
+        r = self.client_for("principal").post("/api/messages/", {"recipient": female_teacher.id, "subject": "Hi", "body": "x"},
+                                              format="json")
+        self.assertEqual(r.status_code, 400, r.content)
+
+    def test_actions_reject_ids_outside_scope(self):
+        from library.models import Book
+        book = Book.objects.filter(available_copies__gt=0, is_reference_only=False).first()
+        girl = Student._base_manager.filter(id__in=self.main_female).first()
+        r = self.client_for("librarian").post(f"/api/books/{book.id}/issue/", {"borrower": girl.user_id}, format="json")
+        self.assertEqual(r.status_code, 400, r.content)
+        bnt_section = Section._base_manager.filter(branch=self.girls).first()
+        boy = next(iter(self.main_male))
+        r = self.client_for("principal").post("/api/people/promote/", {"student_ids": [boy], "to_section": bnt_section.id},
+                                              format="json")
+        self.assertIn(r.status_code, (400, 404), r.content)

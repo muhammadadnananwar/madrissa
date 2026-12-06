@@ -3,12 +3,14 @@ from django.db import models
 from django.utils import timezone
 
 from academics.models import Section, Subject
+from core.branching import branch_field
 from core.models import TimeStamped
 
 User = settings.AUTH_USER_MODEL
 
 
 class Course(TimeStamped):
+    branch = branch_field()
     class Enrollment(models.TextChoices):
         SECTION = "section", "Automatic (students of the section)"
         OPEN = "open", "Open (self enrolment)"

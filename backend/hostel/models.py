@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from core.branching import branch_field
 from core.models import TimeStamped
 from people.models import Student
 
@@ -9,6 +10,7 @@ User = settings.AUTH_USER_MODEL
 
 
 class Hostel(TimeStamped):
+    branch = branch_field()
     name = models.CharField(max_length=100)
     gender = models.CharField(max_length=10, choices=[("male", "Baneen"), ("female", "Banaat")], default="male")
     warden = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="hostels_managed")
@@ -54,6 +56,7 @@ class HostelAllocation(TimeStamped):
 
 
 class MessMenu(TimeStamped):
+    branch = branch_field(shared=True)
     class Meal(models.TextChoices):
         SEHRI = "sehri", "Sehri"
         BREAKFAST = "breakfast", "Breakfast"

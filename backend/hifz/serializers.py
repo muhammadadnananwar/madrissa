@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from core.serializers import LabeledModelSerializer
+from core.serializers import LabeledModelSerializer, VisibleId
 
 from .models import (ChecklistItem, HifzRecord, JuzProgress, ParaProgram, Program, QaidaLesson, QaidaProgress, Quality,
                      QuranCompletion, StudentChecklist, TarjumaProgress)
@@ -109,13 +109,13 @@ class SetChecklistSerializer(serializers.Serializer):
 
 
 class ChecklistEntrySerializer(serializers.Serializer):
-    student = serializers.IntegerField()
+    student = VisibleId("people.Student")
     status = serializers.ChoiceField(choices=[("not_started", "Not started"), *StudentChecklist.Status.choices])
     score = serializers.IntegerField(required=False, allow_null=True, min_value=0, max_value=10)
 
 
 class ChecklistSheetSerializer(serializers.Serializer):
-    section = serializers.IntegerField()
+    section = VisibleId("academics.Section")
     item = serializers.PrimaryKeyRelatedField(queryset=ChecklistItem.objects.all())
     records = ChecklistEntrySerializer(many=True)
 

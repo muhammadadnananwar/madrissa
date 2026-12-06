@@ -1,6 +1,6 @@
 from rest_framework import permissions
 
-from .roles import has_role, is_admin
+from .roles import has_role, is_admin, is_super_admin
 
 READ_ACTIONS = {"list", "retrieve", "export", "metadata"}
 EDIT_ACTIONS = {"update", "partial_update", "destroy"}
@@ -22,6 +22,8 @@ class RolePermission(permissions.BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
+        if view.super_only:
+            return is_super_admin(user) and (view.action in READ_ACTIONS or not view.read_only)
         if is_admin(user):
             return True
         act = view.action

@@ -193,12 +193,15 @@ class StaffBulkView(APIView):
         ser = s.StaffBulkSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         d = ser.validated_data
-        for rec in d["records"]:
+        # only staff this user can see (own branch / gender) can be marked
+        valid = set(Employee.objects.filter(id__in=[r["employee"] for r in d["records"]]).values_list("id", flat=True))
+        records = [r for r in d["records"] if r["employee"] in valid]
+        for rec in records:
             StaffAttendance.objects.update_or_create(
                 employee_id=rec["employee"], date=d["date"],
                 defaults={"status": rec["status"], "check_in": rec.get("check_in"), "check_out": rec.get("check_out"),
                           "remarks": rec["remarks"], "marked_by": request.user, "source": Source.MANUAL})
-        return Response({"detail": f"Saved {len(d['records'])} record(s).", "count": len(d["records"])})
+        return Response({"detail": f"Saved {len(records)} record(s).", "count": len(records)})
 
 
 class AttendanceReportView(APIView):

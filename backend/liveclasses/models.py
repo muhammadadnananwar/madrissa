@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 
 from academics.models import Section, Subject
+from core.branching import branch_field
 from core.models import TimeStamped
 from lms.models import Course
 
@@ -9,6 +10,7 @@ User = settings.AUTH_USER_MODEL
 
 
 class LiveClass(TimeStamped):
+    branch = branch_field()
     class Provider(models.TextChoices):
         JITSI = "jitsi", "Jitsi Meet (free)"
         GOOGLE_MEET = "google_meet", "Google Meet"

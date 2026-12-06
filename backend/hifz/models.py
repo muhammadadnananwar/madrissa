@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from core.branching import branch_field
 from core.models import TimeStamped
 from people.models import Student
 
@@ -192,6 +193,7 @@ class QuranCompletion(TimeStamped):
 # -------------------------------------------------------------- Checklists
 class ChecklistItem(TimeStamped):
     """Things students learn & get tested on: Tajweed rules, Qira'at, Kalimas, duas, ahadith, Namaz practical."""
+    branch = branch_field(shared=True)
 
     class Category(models.TextChoices):
         TAJWEED = "tajweed", "Tajweed rule"

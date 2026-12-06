@@ -50,6 +50,11 @@ STUDENT_VIEWERS = ACADEMIC + [
 ]
 
 
+def is_super_admin(user):
+    """The only role that works across branches."""
+    return bool(user and user.is_authenticated and (user.is_superuser or user.role == R.SUPER_ADMIN))
+
+
 def is_admin(user):
     return bool(user and user.is_authenticated and (user.is_superuser or user.role in ADMINS))
 

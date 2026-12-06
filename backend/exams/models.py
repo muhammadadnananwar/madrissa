@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 
 from academics.models import AcademicYear, Room, Section, Subject
+from core.branching import branch_field
 from core.models import TimeStamped
 from people.models import Student
 
@@ -13,6 +14,7 @@ User = settings.AUTH_USER_MODEL
 
 class GradeScale(TimeStamped):
     """e.g. Wifaq-ul-Madaris grading: Mumtaz, Jayyid Jiddan, Jayyid, Maqbool, Rasib."""
+    branch = branch_field(shared=True)
 
     name = models.CharField(max_length=40, help_text="e.g. Mumtaz (Distinction)")
     min_percentage = models.DecimalField(max_digits=5, decimal_places=2)
@@ -33,6 +35,7 @@ class GradeScale(TimeStamped):
 
 
 class Exam(TimeStamped):
+    branch = branch_field()
     class Kind(models.TextChoices):
         MONTHLY = "monthly", "Monthly test"
         QUARTERLY = "quarterly", "Quarterly (Sehmahi)"

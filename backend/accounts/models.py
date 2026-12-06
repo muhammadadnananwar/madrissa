@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from core.branching import ScopedUserManager
 from core.roles import Role, STUDENT_SIDE
 
 
@@ -11,6 +12,10 @@ class Gender(models.TextChoices):
 
 class User(AbstractUser):
     role = models.CharField(max_length=30, choices=Role.choices, default=Role.STUDENT, db_index=True)
+    branch = models.ForeignKey("core.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="users",
+                               help_text="Campus this person belongs to (empty only for the super admin)")
+    can_view_all_genders = models.BooleanField(
+        default=False, help_text="Super admin only: let this staff member see records of both genders")
     phone = models.CharField(max_length=30, blank=True)
     whatsapp = models.CharField(max_length=30, blank=True)
     cnic = models.CharField("CNIC / B-Form / National ID", max_length=30, blank=True)
@@ -23,6 +28,8 @@ class User(AbstractUser):
     name_arabic = models.CharField("Name (Arabic / Urdu)", max_length=150, blank=True)
     must_change_password = models.BooleanField(default=False)
     last_seen = models.DateTimeField(null=True, blank=True)
+
+    objects = ScopedUserManager()  # branch / gender row scoping (see core.branching)
 
     class Meta:
         ordering = ["first_name", "last_name"]

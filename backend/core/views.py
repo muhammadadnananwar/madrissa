@@ -121,7 +121,8 @@ class BranchViewSet(BaseModelViewSet):
     super_only = True
     search_fields = ["name", "code", "city"]
     filterset_fields = ["is_active", "city", "campus_for", "show_on_website"]
-    label, group, icon = "Branches", "Administration", "building"
+    label, group, icon = "Branches", "Overview", "building"
+    menu = False  # listed in the portal's fixed "Overview" menu (super admin only), not the generated one
     list_fields = ["name", "code", "campus_for", "area", "city", "phone", "head", "is_active", "show_on_website"]
     description = "Campuses of the institution. Every user (except the super admin) and their data belong to one branch."
 

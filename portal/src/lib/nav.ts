@@ -14,6 +14,7 @@ export const NAV: NavGroup[] = [
     { label: "Messages", href: "/messages", icon: "mail", roles: "*" },
     { label: "Calendar", href: "/calendar", icon: "calendar", roles: "*" },
     { label: "Timetable", href: "/timetable", icon: "clock", roles: [...TEACHING, ...SP] },
+    { label: "Branches", href: "/m/branches", icon: "building", roles: ["super_admin"] },
   ] },
   { group: "Attendance & Leave", items: [
     { label: "Mark attendance", href: "/attendance", icon: "check", roles: [...TEACHING, "hostel_warden"] },

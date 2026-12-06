@@ -29,8 +29,9 @@ def can_approve(user, leave):
 
 
 def working_days(leave):
-    d = leave.start_date
-    while d <= leave.end_date:
+    """Working days of the approved part of the leave."""
+    d = leave.effective_start
+    while d <= leave.effective_end:
         if not is_holiday(d):
             yield d
         d += timedelta(days=1)
@@ -61,11 +62,45 @@ def undo_attendance(leave):
     StaffAttendance.objects.filter(employee__user=leave.user, remarks=f"Leave #{leave.id}").delete()
 
 
-def used_days(user, leave_type, year=None):
+def _this_year(qs, year=None):
     year = year or AcademicYear.current()
-    qs = LeaveRequest.objects.filter(user=user, leave_type=leave_type, status="approved")
     if year:
-        qs = qs.filter(start_date__gte=year.start_date, start_date__lte=year.end_date)
-    else:
-        qs = qs.filter(start_date__year=timezone.localdate().year)
+        return qs.filter(start_date__gte=year.start_date, start_date__lte=year.end_date)
+    return qs.filter(start_date__year=timezone.localdate().year)
+
+
+def used_days(user, leave_type, year=None):
+    """Approved days (only the approved part of partly approved leaves) of this leave type this year."""
+    qs = _this_year(LeaveRequest.objects.filter(user=user, leave_type=leave_type, status="approved"), year)
     return sum(l.days for l in qs)
+
+
+def pending_days(user, leave_type, exclude=None, year=None):
+    """Days asked for in requests still waiting for approval (they hold part of the quota)."""
+    qs = _this_year(LeaveRequest.objects.filter(user=user, leave_type=leave_type, status="pending"), year)
+    if exclude:
+        qs = qs.exclude(pk=exclude)
+    return sum(l.requested_days for l in qs)
+
+
+def fmt(n):
+    return f"{n:g} day" + ("" if n == 1 else "s")
+
+
+def check_quota(user, leave_type, days, exclude=None, count_pending=True):
+    """Raise ValidationError when ``days`` more of this leave type would go over the yearly quota.
+
+    Applying counts the requests already pending (so several requests cannot together exceed the quota);
+    approving counts only what is already approved."""
+    from rest_framework.exceptions import ValidationError
+    allowed = leave_type.days_per_year
+    if not allowed:
+        return  # 0 = unlimited
+    used = used_days(user, leave_type)
+    pending = pending_days(user, leave_type, exclude=exclude) if count_pending else 0
+    left = max(allowed - used - pending, 0)
+    if days > left:
+        who = "You have" if count_pending else f"{user.display_name} has"
+        held = f" ({fmt(pending)} more are in requests awaiting approval)" if pending else ""
+        raise ValidationError({"end_date": f"{who} only {fmt(left)} of {leave_type.name} leave left this year{held}, "
+                                           f"but {fmt(days)} {'were' if days != 1 else 'was'} requested."})

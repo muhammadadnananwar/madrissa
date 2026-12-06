@@ -203,9 +203,9 @@ def generate_payroll(month, deduct_absence=True):
         present = att.filter(status__in=["present", "late"]).count()
         unpaid = Decimal(0)
         for leave in LeaveRequest.objects.filter(user=emp.user, status="approved", leave_type__is_paid=False,
-                                                 start_date__lte=last, end_date__gte=month):
-            d = max(leave.start_date, month)
-            while d <= min(leave.end_date, last):
+                                                 approved_start_date__lte=last, approved_end_date__gte=month):
+            d = max(leave.approved_start_date, month)
+            while d <= min(leave.approved_end_date, last):
                 if d in wdays:
                     unpaid += Decimal("0.5") if leave.half_day else 1
                 d += timedelta(days=1)

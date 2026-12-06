@@ -14,9 +14,13 @@ from core.viewsets import BaseModelViewSet
 
 from . import serializers as s
 from .models import LeaveRequest, LeaveType
-from .services import APPROVERS, can_approve, sync_attendance, undo_attendance, used_days
+from .services import APPROVERS, can_approve, check_quota, pending_days, sync_attendance, undo_attendance, used_days
 
 G = "Leaves"
+
+
+def fmt_days(n):
+    return f"{n:g} day" + ("" if n == 1 else "s")
 
 
 def own_and_family(qs, user):
@@ -51,10 +55,13 @@ class LeaveRequestViewSet(BaseModelViewSet):
     search_fields = ["user__first_name", "user__last_name", "reason"]
     filterset_fields = ["status", "leave_type", "user", "user__role"]
     group, icon, menu = G, "calendar-off", False
-    list_fields = ["user", "leave_type", "start_date", "end_date", "status", "applied_by", "reviewed_by"]
+    list_fields = ["user", "leave_type", "start_date", "end_date", "status", "approved_start_date", "approved_end_date",
+                   "reviewed_by"]
     ui_actions = [
         {"name": "approve", "label": "Approve", "style": "success", "roles": APPROVERS,
-         "input": [{"name": "remarks", "type": "string", "label": "Remarks"}]},
+         "input": [{"name": "approved_days", "type": "integer", "label": "Days to approve (empty = all requested days)"},
+                   {"name": "approved_start", "type": "date", "label": "Starting from (empty = first requested day)"},
+                   {"name": "remarks", "type": "string", "label": "Remarks"}]},
         {"name": "reject", "label": "Reject", "style": "danger", "roles": APPROVERS,
          "input": [{"name": "remarks", "type": "string", "label": "Reason"}]},
         {"name": "cancel", "label": "Cancel", "roles": ALL, "confirm": "Cancel this leave?"},
@@ -86,14 +93,21 @@ class LeaveRequestViewSet(BaseModelViewSet):
             raise ValidationError({"leave_type": f"This leave type is not available for {kind}."})
         if lt.requires_document and not vd.get("document"):
             raise ValidationError({"document": "A supporting document is required for this leave type."})
-        if LeaveRequest.objects.filter(user=applicant, status__in=["pending", "approved"],
-                                       start_date__lte=vd["end_date"], end_date__gte=vd["start_date"]).exists():
+        overlap = (Q(status="pending", start_date__lte=vd["end_date"], end_date__gte=vd["start_date"])
+                   | Q(status="approved", approved_start_date__lte=vd["end_date"], approved_end_date__gte=vd["start_date"]))
+        if LeaveRequest.objects.filter(overlap, user=applicant).exists():
             raise ValidationError({"start_date": "Overlaps with an existing leave request."})
-        if lt.days_per_year:
-            used = used_days(applicant, lt)
-            days = 0.5 if vd.get("half_day") else (vd["end_date"] - vd["start_date"]).days + 1
-            if used + days > lt.days_per_year:
-                raise ValidationError({"leave_type": f"Insufficient balance: {lt.days_per_year - used} day(s) left."})
+        days = 0.5 if vd.get("half_day") else (vd["end_date"] - vd["start_date"]).days + 1
+        check_quota(applicant, lt, days)
+
+    def perform_update(self, serializer):
+        # an approver editing a pending request (dates / type) must stay within the quota too
+        leave, vd = serializer.instance, serializer.validated_data
+        if leave.status == LeaveRequest.Status.PENDING and {"start_date", "end_date", "half_day", "leave_type"} & set(vd):
+            start, end = vd.get("start_date", leave.start_date), vd.get("end_date", leave.end_date)
+            days = 0.5 if vd.get("half_day", leave.half_day) else (end - start).days + 1
+            check_quota(vd.get("user", leave.user), vd.get("leave_type", leave.leave_type), days, exclude=leave.pk)
+        super().perform_update(serializer)
 
     def after_save(self, obj, created):
         if not created:
@@ -114,20 +128,35 @@ class LeaveRequestViewSet(BaseModelViewSet):
             raise PermissionDenied("You cannot review this leave request.")
         if leave.status != LeaveRequest.Status.PENDING:
             return Response({"detail": f"Already {leave.get_status_display().lower()}."}, status=400)
-        ser = s.ReviewSerializer(data=request.data)
+        approving = new_status == LeaveRequest.Status.APPROVED
+        ser = (s.ApproveSerializer if approving else s.ReviewSerializer)(data=request.data)
         ser.is_valid(raise_exception=True)
+        if approving:
+            leave.approved_start_date, leave.approved_end_date = ser.resolve(leave)
+            # the balance may have changed since the request was made: never approve beyond the quota
+            check_quota(leave.user, leave.leave_type, leave.days, exclude=leave.pk, count_pending=False)
         leave.status = new_status
         leave.reviewed_by = request.user
         leave.reviewed_at = timezone.now()
         leave.review_remarks = ser.validated_data["remarks"]
         leave.save()
-        if new_status == LeaveRequest.Status.APPROVED:
+        if approving:
             sync_attendance(leave, request.user)
-        audit(request, new_status, leave, "leave-requests")
+        audit(request, new_status, leave, "leave-requests",
+              {"approved_start": leave.approved_start_date, "approved_end": leave.approved_end_date} if approving else None)
         recipients = [leave.user] + ([leave.applied_by] if leave.applied_by_id and leave.applied_by_id != leave.user_id else [])
-        notify(recipients, f"Leave {leave.get_status_display().lower()}",
-               f"{leave.leave_type} {leave.start_date} → {leave.end_date}. {leave.review_remarks}", "/leaves", "leave")
-        return Response({"detail": f"Leave {leave.get_status_display().lower()}."})
+        if approving and leave.is_partial:
+            title = f"Leave partly approved: {leave.days:g} of {fmt_days(leave.requested_days)}"
+            body = (f"{leave.leave_type}: approved {leave.approved_start_date:%d %b} → {leave.approved_end_date:%d %b %Y} "
+                    f"(requested {leave.start_date:%d %b} → {leave.end_date:%d %b}). {leave.review_remarks}")
+            detail = f"Leave approved for {leave.days:g} of {fmt_days(leave.requested_days)}."
+        else:
+            title = f"Leave {leave.get_status_display().lower()}"
+            body = f"{leave.leave_type} {leave.start_date} → {leave.end_date}. {leave.review_remarks}"
+            detail = f"Leave {leave.get_status_display().lower()}."
+        notify(recipients, title, body.strip(), "/leaves", "leave")
+        return Response({"detail": detail, "approved_start_date": leave.approved_start_date,
+                         "approved_end_date": leave.approved_end_date, "days": leave.days})
 
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
@@ -169,9 +198,12 @@ class LeaveBalanceView(APIView):
         kind = "student" if target.role in STUDENT_SIDE else "staff"
         out = []
         for lt in LeaveType.objects.filter(applies_to__in=["both", kind]):
-            used = used_days(target, lt)
-            out.append({"id": lt.id, "name": lt.name, "allowed": lt.days_per_year or None, "used": used,
-                        "remaining": (lt.days_per_year - used) if lt.days_per_year else None, "is_paid": lt.is_paid,
+            used, pending = used_days(target, lt), pending_days(target, lt)
+            out.append({"id": lt.id, "name": lt.name, "allowed": lt.days_per_year or None, "used": used, "pending": pending,
+                        "remaining": (lt.days_per_year - used) if lt.days_per_year else None,
+                        # what can still be applied for: the quota minus approved and pending days
+                        "available": max(lt.days_per_year - used - pending, 0) if lt.days_per_year else None,
+                        "is_paid": lt.is_paid,
                         "requires_document": lt.requires_document})
         return Response({"user": target.id, "name": target.display_name, "types": out})
 
@@ -186,6 +218,7 @@ class PendingLeavesView(APIView):
             qs = approver_queryset(qs, user) if user.role in APPROVERS else qs.none()
         return Response([{"id": l.id, "user": l.user.display_name, "role": l.user.get_role_display(),
                           "leave_type": str(l.leave_type), "start_date": l.start_date, "end_date": l.end_date, "days": l.days,
+                          "half_day": l.half_day,
                           "reason": l.reason, "document": request.build_absolute_uri(l.document.url) if l.document else None,
                           "created_at": l.created_at} for l in qs if can_approve(user, l)])
 
@@ -195,7 +228,7 @@ class OnLeaveTodayView(APIView):
         if not has_role(request.user, HR + ACADEMIC):
             raise PermissionDenied()
         d = timezone.localdate()
-        qs = LeaveRequest.objects.filter(status="approved", start_date__lte=d, end_date__gte=d).select_related(
+        qs = LeaveRequest.objects.filter(status="approved", approved_start_date__lte=d, approved_end_date__gte=d).select_related(
             "user", "leave_type", "substitute")
         return Response([{"user": l.user.display_name, "role": l.user.get_role_display(), "type": str(l.leave_type),
-                          "until": l.end_date, "substitute": l.substitute.display_name if l.substitute else None} for l in qs])
+                          "until": l.approved_end_date, "substitute": l.substitute.display_name if l.substitute else None} for l in qs])

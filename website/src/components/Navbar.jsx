@@ -49,7 +49,7 @@ function TopBar({ onSearch }) {
           <Link to="/downloads" className="hover:text-gold-300">{t('downloads')}</Link>
           <Link to="/admissions/track" className="hover:text-gold-300">{t('trackApplication')}</Link>
           <button type="button" onClick={onSearch} className="flex items-center gap-1.5 hover:text-gold-300"><Search className="h-3.5 w-3.5" />{t('search')}</button>
-          <button type="button" onClick={toggleLang} className="flex items-center gap-1.5 hover:text-gold-300" aria-label="Switch language"><Globe className="h-3.5 w-3.5" />{t('language')}</button>
+          <button type="button" onClick={toggleLang} className="flex items-center gap-1.5 hover:text-gold-300" aria-label={t('Switch language')}><Globe className="h-3.5 w-3.5" />{t('language')}</button>
           <a href={`${PORTAL_URL}/login`} className="flex items-center gap-1.5 hover:text-gold-300"><GraduationCap className="h-3.5 w-3.5" />{t('studentPortal')}</a>
           <a href={`${PORTAL_URL}/login`} className="flex items-center gap-1.5 hover:text-gold-300"><LogIn className="h-3.5 w-3.5" />{t('staffLogin')}</a>
         </div>
@@ -77,7 +77,7 @@ function DesktopItem({ item, t }) {
               {item.children.map((c) => (
                 <Link key={c.to} to={c.to} onClick={() => setOpen(false)} onBlur={() => setOpen(false)}
                   className="block rounded-xl px-3.5 py-2.5 text-sm text-slate-700 transition hover:bg-primary-50 hover:text-primary-700">
-                  {c.label}
+                  {t(c.label)}
                 </Link>
               ))}
             </div>
@@ -89,7 +89,7 @@ function DesktopItem({ item, t }) {
 }
 
 export default function Navbar() {
-  const { t, toggleLang, settings } = useSite();
+  const { t, toggleLang, settings, isRtl } = useSite();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState(null);
@@ -113,20 +113,20 @@ export default function Navbar() {
     <>
       {banner?.enabled && banner.text && (
         <Link to={banner.link || '/admissions'} className="block bg-gradient-to-r from-gold-500 via-gold-400 to-gold-500 py-2 text-center text-xs font-semibold text-primary-950 sm:text-sm">
-          <span className="container-x block truncate">{banner.text} →</span>
+          <span className="container-x block truncate">{banner.text} {isRtl ? '←' : '→'}</span>
         </Link>
       )}
       <TopBar onSearch={() => setSearchOpen(true)} />
       <header className={`sticky top-0 z-50 border-b transition-all duration-300 ${scrolled ? 'border-slate-200/70 bg-white/90 shadow-soft backdrop-blur-xl' : 'border-transparent bg-white'}`}>
         <div className="container-x flex h-20 items-center justify-between gap-4">
           <Logo compact={scrolled} />
-          <nav className="hidden items-center xl:flex" aria-label="Main navigation">
+          <nav className="hidden items-center xl:flex" aria-label={t('Main navigation')}>
             {NAV.filter((i) => i.key !== 'home').map((item) => <DesktopItem key={item.key} item={item} t={t} />)}
           </nav>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setSearchOpen(true)} className="btn-icon xl:hidden" aria-label={t('search')}><Search className="h-5 w-5" /></button>
             <Link to="/admissions/apply" className="btn-gold hidden sm:inline-flex">{t('applyNow')}</Link>
-            <button type="button" onClick={() => setMobileOpen(true)} className="btn-icon xl:hidden" aria-label="Open menu"><Menu className="h-6 w-6" /></button>
+            <button type="button" onClick={() => setMobileOpen(true)} className="btn-icon xl:hidden" aria-label={t('Open menu')}><Menu className="h-6 w-6" /></button>
           </div>
         </div>
       </header>
@@ -134,11 +134,11 @@ export default function Navbar() {
       <AnimatePresence>
         {mobileOpen && (
           <motion.div className="fixed inset-0 z-[70] bg-primary-950/60 backdrop-blur-sm xl:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileOpen(false)}>
-            <motion.aside className="absolute inset-y-0 end-0 flex w-[86%] max-w-sm flex-col bg-white shadow-2xl" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 260 }} onClick={(e) => e.stopPropagation()} aria-label="Mobile navigation">
+            <motion.aside className="absolute inset-y-0 end-0 flex w-[86%] max-w-sm flex-col bg-white shadow-2xl" initial={{ x: isRtl ? '-100%' : '100%' }} animate={{ x: 0 }} exit={{ x: isRtl ? '-100%' : '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 260 }} onClick={(e) => e.stopPropagation()} aria-label={t('Main navigation')}>
               <div className="flex items-center justify-between border-b px-5 py-4">
                 <Logo compact />
-                <button type="button" onClick={() => setMobileOpen(false)} className="btn-icon" aria-label="Close menu"><X className="h-6 w-6" /></button>
+                <button type="button" onClick={() => setMobileOpen(false)} className="btn-icon" aria-label={t('Close menu')}><X className="h-6 w-6" /></button>
               </div>
               <nav className="flex-1 overflow-y-auto px-3 py-4">
                 {NAV.map((item) => (
@@ -146,14 +146,14 @@ export default function Navbar() {
                     <div className="flex items-center">
                       <NavLink to={item.to} end={item.to === '/'} className={({ isActive }) => `flex-1 rounded-xl px-4 py-3 font-semibold ${isActive ? 'bg-primary-50 text-primary-700' : 'text-slate-800'}`}>{t(item.key)}</NavLink>
                       {item.children && (
-                        <button type="button" className="btn-icon" onClick={() => setExpanded(expanded === item.key ? null : item.key)} aria-label={`Expand ${t(item.key)}`}>
+                        <button type="button" className="btn-icon" onClick={() => setExpanded(expanded === item.key ? null : item.key)} aria-label={t(item.key)}>
                           <ChevronDown className={`h-5 w-5 transition ${expanded === item.key ? 'rotate-180' : ''}`} />
                         </button>
                       )}
                     </div>
                     {item.children && expanded === item.key && (
                       <div className="mb-2 ms-4 border-s-2 border-gold-300 ps-3">
-                        {item.children.map((c) => <Link key={c.to} to={c.to} className="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-primary-50">{c.label}</Link>)}
+                        {item.children.map((c) => <Link key={c.to} to={c.to} className="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-primary-50">{t(c.label)}</Link>)}
                       </div>
                     )}
                   </div>

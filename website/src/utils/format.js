@@ -1,28 +1,35 @@
+let LOCALE = 'en-GB';
+let LANG = 'en';
+/** Called by SiteContext when the language changes: dates/months in Urdu or English. */
+export const setFormatLang = (lang) => { LANG = lang; LOCALE = lang === 'ur' ? 'ur-PK' : 'en-GB'; };
+export const currentLocale = () => LOCALE;
+
 export const formatDate = (d, opts = { day: 'numeric', month: 'short', year: 'numeric' }) => {
   if (!d) return '—';
   const date = new Date(d);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-GB', opts);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString(LOCALE, opts);
 };
 
 export const formatDateTime = (d) => {
   if (!d) return '—';
   const date = new Date(d);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
 export const formatMoney = (n, currency = 'PKR') => {
-  if (n === null || n === undefined || n === '') return 'To be announced';
-  return `${currency} ${Number(n).toLocaleString('en-PK')}`;
+  if (n === null || n === undefined || n === '') return LANG === 'ur' ? 'بعد میں اعلان ہوگا' : 'To be announced';
+  return `${LANG === 'ur' && currency === 'PKR' ? 'روپے' : currency} ${Number(n).toLocaleString('en-PK')}`;
 };
 
 export const titleCase = (s = '') => String(s).replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 export const timeAgo = (d) => {
   const diff = (Date.now() - new Date(d).getTime()) / 1000;
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+  const ur = LANG === 'ur';
+  if (diff < 60) return ur ? 'ابھی ابھی' : 'just now';
+  if (diff < 3600) return ur ? `${Math.floor(diff / 60)} منٹ پہلے` : `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return ur ? `${Math.floor(diff / 3600)} گھنٹے پہلے` : `${Math.floor(diff / 3600)}h ago`;
+  if (diff < 604800) return ur ? `${Math.floor(diff / 86400)} دن پہلے` : `${Math.floor(diff / 86400)}d ago`;
   return formatDate(d);
 };
 

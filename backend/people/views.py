@@ -415,7 +415,8 @@ class Profile360View(APIView):
             data["attendance"] = {"summary": summary, "total": sum(summary.values())}
             data["history"] = _rows(emp.history.all(), ["organization", "position", "from_date", "to_date"])
             data["teaching"] = [str(a) for a in target.teaching_assignments.select_related("subject", "section")]
-        data["leaves"] = _rows(LeaveRequest.objects.filter(user=target)[:30], ["id", "leave_type", "start_date", "end_date", "status", "reason"])
+        data["leaves"] = _rows(LeaveRequest.objects.filter(user=target)[:30], ["id", "leave_type", "start_date", "end_date", "status", "approved_start_date",
+                                                                                 "approved_end_date", "reason"])
         data["qualifications"] = _rows(target.qualifications.all(), ["title", "institution", "year", "grade"])
         data["documents"] = [{"title": d.title, "kind": d.get_kind_display(),
                               "url": request.build_absolute_uri(d.file.url) if d.file else None} for d in target.documents.all()]

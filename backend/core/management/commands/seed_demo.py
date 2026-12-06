@@ -330,7 +330,13 @@ class Command(BaseCommand):
                                     reason="Visiting grandparents")
         LeaveRequest.objects.create(user=self.teachers[5], applied_by=self.teachers[5], leave_type=sick,
                                     start_date=self.today - timedelta(days=6), end_date=self.today - timedelta(days=6),
-                                    reason="Fever", status="approved", review_remarks="Get well soon")
+                                    reason="Fever", status="approved", review_remarks="Get well soon",
+                                    approved_start_date=self.today - timedelta(days=6),
+                                    approved_end_date=self.today - timedelta(days=6))
+        # a 5-day request to try partial approval on (approve 1–5 of the days)
+        LeaveRequest.objects.create(user=self.teachers[2], applied_by=self.teachers[2], leave_type=casual,
+                                    start_date=self.today + timedelta(days=7), end_date=self.today + timedelta(days=11),
+                                    reason="Visiting family in Peshawar", substitute=self.teachers[0])
 
     # -------------------------------------------------------------------- exams
     def exams(self):

@@ -145,9 +145,25 @@ UMS = {
     "fdc": ("alimah", "فہمِ دین", ("#2c1252", "#5c3392")),
     "imc": ("ifta", "علمِ میراث", ("#1d0c3c", "#43266f")),
 }
+# English lettering for the same artwork (python3 make_html.py OUT --ums --en): shown when the site is in English.
+UMS_EN = {
+    "hq": "Hifz-ul-Quran", "tqr": "Tajweed & Qirat", "dn": "Dars-e-Nizami", "tfh": "Takhassus fil Fiqh al-Hanafi",
+    "odn": "Online Dars-e-Nizami", "qt": "Quran with Tajweed", "fsc": "Fahm-e-Shariat", "ttc": "Tarjuma-o-Tafseer",
+    "fdc": "Fahm-e-Deen", "imc": "Ilm-ul-Meeras",
+}
 ART_ONLY = "--ums" in sys.argv
+ENGLISH = "--en" in sys.argv
 if ART_ONLY:
-    PROGRAMS = {k: dict(PROGRAMS[base], ar=ar, bg=bg, en="", sub="") for k, (base, ar, bg) in UMS.items()}
+    PROGRAMS = {k: dict(PROGRAMS[base], ar=UMS_EN[k].replace("-", "\u2011") if ENGLISH else ar, bg=bg, en="", sub="") for k, (base, ar, bg) in UMS.items()}
+    if not ENGLISH:
+        # Urdu cards: the "meaning" page of the tarjuma emblem is written in Urdu, not English
+        import re as _re
+        urdu = ["شروع اللہ کے", "نام سے جو", "بڑا مہربان", "نہایت رحم", "والا ہے"]
+        urdu_svg = "".join(f'<text x="300" y="{140 + i * 40}" text-anchor="middle" font-family="Amiri" font-size="24" fill="#2a1a66" '
+                           f'direction="rtl">{line}</text>' for i, line in enumerate(urdu))
+        for p in PROGRAMS.values():
+            if "In the name" in p["svg"]:
+                p["svg"] = _re.sub(r'(\s*<text x="300"[^>]*font-family="Georgia"[^>]*>[^<]*</text>)+', "\n  " + urdu_svg, p["svg"], count=1)
 
 PATTERN = f'''<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><g fill="none" stroke="{GOLD}" stroke-opacity=".16" stroke-width="1.2">
 <path d="M48 4 l12 32 32 12 -32 12 -12 32 -12 -32 -32 -12 32 -12z"/><circle cx="48" cy="48" r="14"/><path d="M0 0 l14 14 M96 0 l-14 14 M0 96 l14 -14 M96 96 l-14 -14"/></g></svg>'''
@@ -167,13 +183,14 @@ html,body{{margin:0;width:1200px;height:750px;overflow:hidden}}
 .frame{{position:absolute;inset:22px;border:2px solid rgba(233,190,59,.45);border-radius:18px;z-index:1}}
 .txt{{position:relative;z-index:2;padding-left:84px}}
 .ar{{font-family:Amiri,serif;font-weight:700;font-size:{(112 if len(p["ar"]) < 16 else 92 if len(p["ar"]) < 24 else 74) if ART_ONLY else (88 if len(p["ar"]) < 16 else 72)}px;color:{GOLD};direction:rtl;text-align:left;line-height:1.35;margin:0}}
+.ar.en-title{{font-family:"Cormorant Garamond",serif;direction:ltr;font-size:{96 if len(p["ar"]) < 16 else 80 if len(p["ar"]) < 22 else 64}px;line-height:1.1;max-width:600px}}
 .en{{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:58px;color:#fff;margin:6px 0 10px;line-height:1.05}}
 .sub{{font-size:24px;color:#e3dbf3;font-weight:500;max-width:520px}}
 .rule{{width:120px;height:3px;background:{GOLD};border-radius:2px;margin:18px 0}}
 .art{{position:relative;z-index:2;display:grid;place-items:center}}
 .halo{{position:absolute;width:470px;height:470px;border-radius:50%;border:2px dashed rgba(233,190,59,.35)}}
 </style></head><body><div class="c"><div class="frame"></div>
-<div class="txt"><p class="ar" dir="rtl">{p["ar"]}</p><div class="rule"></div>{f'<div class="en">{p["en"]}</div><div class="sub">{p["sub"]}</div>' if p["en"] else ""}</div>
+<div class="txt">{f'<p class="ar en-title">{p["ar"]}</p>' if ENGLISH else f'<p class="ar" dir="rtl">{p["ar"]}</p>'}<div class="rule"></div>{f'<div class="en">{p["en"]}</div><div class="sub">{p["sub"]}</div>' if p["en"] else ""}</div>
 <div class="art"><div class="halo"></div><svg width="420" height="420" viewBox="0 0 400 400">{p["svg"]}</svg></div>
 </div></body></html>'''
     with open(os.path.join(OUT, f"{slug}.html"), "w", encoding="utf-8") as f:

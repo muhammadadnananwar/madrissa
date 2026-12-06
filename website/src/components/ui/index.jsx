@@ -4,37 +4,47 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ImageOff, Inbox, Loader2, RefreshCw, X } from 'lucide-react';
 import { assetUrl } from '../../services/api';
 import { STATUS_STYLES, titleCase } from '../../utils/format';
+import { useSite } from '../../context/SiteContext';
+
+/** t() that also works outside the provider. */
+function useT() {
+  const site = useSite();
+  return site?.t || ((s) => s);
+}
 
 /* ------------------------------- Feedback ------------------------------- */
 export const Spinner = ({ className = 'h-5 w-5' }) => <Loader2 className={`animate-spin ${className}`} aria-hidden="true" />;
 
-export function PageLoader({ label = 'Loading…', className = 'py-24' }) {
+export function PageLoader({ label, className = 'py-24' }) {
+  const t = useT();
   return (
     <div className={`flex flex-col items-center justify-center gap-3 text-primary-700 ${className}`} role="status" aria-live="polite">
       <Spinner className="h-8 w-8" />
-      <span className="text-sm text-slate-500">{label}</span>
+      <span className="text-sm text-slate-500">{label || t('loading')}</span>
     </div>
   );
 }
 
-export function ErrorState({ message = 'Something went wrong.', onRetry, className = 'py-16' }) {
+export function ErrorState({ message, onRetry, className = 'py-16' }) {
+  const t = useT();
   return (
     <div className={`flex flex-col items-center justify-center gap-3 text-center ${className}`} role="alert">
       <div className="rounded-full bg-red-50 p-3 text-red-600"><AlertTriangle className="h-6 w-6" /></div>
-      <p className="max-w-md text-sm text-slate-600">{message}</p>
+      <p className="max-w-md text-sm text-slate-600">{message || t('Something went wrong.')}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="btn-outline btn-sm"><RefreshCw className="h-4 w-4" /> Try again</button>
+        <button type="button" onClick={onRetry} className="btn-outline btn-sm"><RefreshCw className="h-4 w-4" /> {t('tryAgain')}</button>
       )}
     </div>
   );
 }
 
-export function EmptyState({ title = 'Nothing here yet', description, icon: Icon = Inbox, action, className = 'py-16' }) {
+export function EmptyState({ title, description, icon: Icon = Inbox, action, className = 'py-16' }) {
+  const t = useT();
   return (
     <div className={`flex flex-col items-center justify-center gap-2 text-center ${className}`}>
       <div className="rounded-2xl bg-primary-50 p-4 text-primary-500"><Icon className="h-7 w-7" /></div>
-      <p className="mt-2 font-semibold text-primary-900">{title}</p>
-      {description && <p className="max-w-sm text-sm text-slate-500">{description}</p>}
+      <p className="mt-2 font-semibold text-primary-900">{t(title || 'Nothing here yet')}</p>
+      {description && <p className="max-w-sm text-sm text-slate-500">{t(description)}</p>}
       {action}
     </div>
   );
@@ -49,15 +59,17 @@ export function AsyncBlock({ loading, error, onRetry, empty, emptyProps, childre
 }
 
 export function StatusBadge({ status, label }) {
+  const t = useT();
   const key = String(status);
-  return <span className={`badge ${STATUS_STYLES[key] || 'bg-slate-100 text-slate-600'}`}>{label || titleCase(key)}</span>;
+  return <span className={`badge ${STATUS_STYLES[key] || 'bg-slate-100 text-slate-600'}`}>{t(label || titleCase(key))}</span>;
 }
 
 export function PlaceholderBadge({ show = true, className = '' }) {
+  const t = useT();
   if (!show) return null;
   return (
-    <span className={`badge border border-dashed border-gold-500 bg-gold-50 text-gold-700 ${className}`} title="Sample content — replace via the admin dashboard">
-      Sample
+    <span className={`badge border border-dashed border-gold-500 bg-gold-50 text-gold-700 ${className}`} title={t('Sample content — replace via the admin dashboard')}>
+      {t('Sample')}
     </span>
   );
 }
@@ -108,6 +120,7 @@ export function SectionHeading({ eyebrow, title, description, align = 'center', 
 
 /* --------------------------------- Modal -------------------------------- */
 export function Modal({ open, onClose, title, children, footer, size = 'lg' }) {
+  const t = useT();
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose?.();
@@ -131,7 +144,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'lg' }) {
             initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', damping: 26, stiffness: 300 }}>
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
               <h3 className="font-sans text-lg font-semibold text-primary-900">{title}</h3>
-              <button type="button" onClick={onClose} className="btn-icon" aria-label="Close"><X className="h-5 w-5" /></button>
+              <button type="button" onClick={onClose} className="btn-icon" aria-label={t('Close')}><X className="h-5 w-5" /></button>
             </div>
             <div className="scrollbar-thin flex-1 overflow-y-auto px-6 py-5">{children}</div>
             {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4">{footer}</div>}
@@ -143,14 +156,15 @@ export function Modal({ open, onClose, title, children, footer, size = 'lg' }) {
   );
 }
 
-export function ConfirmDialog({ open, title = 'Are you sure?', message, confirmLabel = 'Delete', onConfirm, onClose, loading, danger = true }) {
+export function ConfirmDialog({ open, title, message, confirmLabel, onConfirm, onClose, loading, danger = true }) {
+  const t = useT();
   return (
-    <Modal open={open} onClose={onClose} title={title} size="sm"
+    <Modal open={open} onClose={onClose} title={title || t('Are you sure?')} size="sm"
       footer={(
         <>
-          <button type="button" className="btn-outline" onClick={onClose} disabled={loading}>Cancel</button>
+          <button type="button" className="btn-outline" onClick={onClose} disabled={loading}>{t('Cancel')}</button>
           <button type="button" className={danger ? 'btn-danger' : 'btn-primary'} onClick={onConfirm} disabled={loading}>
-            {loading && <Spinner className="h-4 w-4" />} {confirmLabel}
+            {loading && <Spinner className="h-4 w-4" />} {confirmLabel || t('Delete')}
           </button>
         </>
       )}>
@@ -161,6 +175,7 @@ export function ConfirmDialog({ open, title = 'Are you sure?', message, confirmL
 
 /* ------------------------------- Pagination ------------------------------ */
 export function Pagination({ meta, onChange }) {
+  const t = useT();
   if (!meta || meta.pages <= 1) return null;
   const { page, pages, total, limit } = meta;
   const from = (page - 1) * limit + 1;
@@ -168,10 +183,10 @@ export function Pagination({ meta, onChange }) {
   const nums = [];
   for (let i = Math.max(1, page - 2); i <= Math.min(pages, page + 2); i += 1) nums.push(i);
   return (
-    <nav className="mt-8 flex flex-col items-center justify-between gap-3 sm:flex-row" aria-label="Pagination">
-      <p className="text-sm text-slate-500">Showing <b>{from}</b>–<b>{to}</b> of <b>{total}</b></p>
+    <nav className="mt-8 flex flex-col items-center justify-between gap-3 sm:flex-row" aria-label={t('Pagination')}>
+      <p className="text-sm text-slate-500">{t('Showing')} <b>{from}</b>–<b>{to}</b> {t('of')} <b>{total}</b></p>
       <div className="flex items-center gap-1">
-        <button type="button" className="btn-icon disabled:opacity-40" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Previous page">
+        <button type="button" className="btn-icon disabled:opacity-40" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label={t('Previous')}>
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
         {nums.map((n) => (
@@ -180,7 +195,7 @@ export function Pagination({ meta, onChange }) {
             {n}
           </button>
         ))}
-        <button type="button" className="btn-icon disabled:opacity-40" disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label="Next page">
+        <button type="button" className="btn-icon disabled:opacity-40" disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label={t('Next')}>
           <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
       </div>

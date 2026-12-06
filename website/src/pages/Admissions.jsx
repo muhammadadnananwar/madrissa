@@ -14,30 +14,30 @@ export default function Admissions() {
   const faqs = useFetch('/public/faqs', { category: 'admission' });
 
   const steps = [
-    [Search, 'Choose a program', 'Review eligibility, duration and fees on the program page.', '/academics'],
-    [ClipboardCheck, 'Apply online', 'Fill the form and upload your photo, CNIC and academic documents.', '/admissions/apply'],
-    [FileText, 'Track your application', 'Use your application number and CNIC to view status updates.', '/admissions/track'],
-    [ListOrdered, 'Check merit lists', 'Merit lists are published here once finalised.', '/admissions/merit-lists'],
+    [Search, t('Choose a program'), t('Review eligibility, duration and fees on the program page.'), '/academics'],
+    [ClipboardCheck, t('Apply online'), t('Fill the form and upload your photo, CNIC and academic documents.'), '/admissions/apply'],
+    [FileText, t('Track your application'), t('Use your application number and CNIC to view status updates.'), '/admissions/track'],
+    [ListOrdered, t('Check merit lists'), t('Merit lists are published here once finalised.'), '/admissions/merit-lists'],
   ];
 
   return (
     <>
-      <Seo title="Admissions" description="Admission information, schedule, requirements and online application for UMS." />
-      <PageHero title="Admissions" subtitle={adm.intro} crumbs={[{ label: t('admissions') }]}>
+      <Seo title={t('admissions')} description={t('Admission information, schedule, requirements and online application for UMS.')} />
+      <PageHero title={t('admissions')} subtitle={adm.intro} crumbs={[{ label: t('admissions') }]}>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link to="/admissions/apply" className="btn-gold">{t('applyOnline')} <ArrowRight className="h-4 w-4 rtl:rotate-180" /></Link>
           <Link to="/admissions/track" className="btn-ghost-light">{t('trackApplication')}</Link>
-          {adm.prospectusUrl && <Link to="/downloads?category=prospectus" className="btn-ghost-light"><Download className="h-4 w-4" /> Prospectus</Link>}
+          {adm.prospectusUrl && <Link to="/downloads?category=prospectus" className="btn-ghost-light"><Download className="h-4 w-4" /> {t('Prospectus')}</Link>}
         </div>
       </PageHero>
 
       {!settings?.admissionsOpen && (
-        <div className="bg-amber-50 py-3 text-center text-sm font-medium text-amber-800">Online admissions are currently closed. Please check back for the next intake.</div>
+        <div className="bg-amber-50 py-3 text-center text-sm font-medium text-amber-800">{t('Online admissions are currently closed. Please check back for the next intake.')}</div>
       )}
 
       <section className="section bg-white">
         <div className="container-x">
-          <SectionHeading eyebrow="How to apply" title="Four simple steps" />
+          <SectionHeading eyebrow={t('How to apply')} title={t('Four simple steps')} />
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {steps.map(([Icon, title, text, to], i) => (
               <Reveal key={title} delay={i * 0.06}>
@@ -56,7 +56,7 @@ export default function Admissions() {
       <section className="section bg-surface">
         <div className="container-x grid gap-8 lg:grid-cols-2">
           <Reveal className="card p-8">
-            <h2 className="flex items-center gap-3 font-sans text-xl font-semibold"><CalendarDays className="h-6 w-6 text-gold-500" />Admission Schedule</h2>
+            <h2 className="flex items-center gap-3 font-sans text-xl font-semibold"><CalendarDays className="h-6 w-6 text-gold-500" />{t('Admission Schedule')}</h2>
             {adm.schedule?.length ? (
               <ol className="relative mt-6 space-y-6 border-s-2 border-primary-100 ps-6">
                 {adm.schedule.map((s, i) => (
@@ -68,25 +68,25 @@ export default function Admissions() {
                   </li>
                 ))}
               </ol>
-            ) : <p className="mt-4 text-sm text-slate-500">The admission schedule will be announced soon.</p>}
+            ) : <p className="mt-4 text-sm text-slate-500">{t('The admission schedule will be announced soon.')}</p>}
           </Reveal>
 
           <div className="space-y-8">
             <Reveal className="card p-8">
-              <h2 className="flex items-center gap-3 font-sans text-xl font-semibold"><FileText className="h-6 w-6 text-gold-500" />Required Documents</h2>
+              <h2 className="flex items-center gap-3 font-sans text-xl font-semibold"><FileText className="h-6 w-6 text-gold-500" />{t('Required Documents')}</h2>
               <ul className="mt-5 space-y-3">
                 {(adm.generalRequirements || []).map((r) => (
                   <li key={r} className="flex gap-3 text-sm text-slate-700"><CheckCircle2 className="h-5 w-5 shrink-0 text-primary-500" />{r}</li>
                 ))}
               </ul>
-              <p className="mt-5 text-xs text-slate-500">Every applicant must agree to the Jamia’s rules & regulations.</p>
-              <Link to="/pages/rules-and-regulations" className="btn-outline btn-sm mt-4"><FileText className="h-4 w-4" />Read the rules & regulations</Link>
+              <p className="mt-5 text-xs text-slate-500">{t('Every applicant must agree to the Jamia’s rules & regulations.')}</p>
+              <Link to="/pages/rules-and-regulations" className="btn-outline btn-sm mt-4"><FileText className="h-4 w-4" />{t('Read the rules & regulations')}</Link>
             </Reveal>
 
             <Reveal className="card p-8">
-              <h2 className="flex items-center gap-3 font-sans text-xl font-semibold"><Megaphone className="h-6 w-6 text-gold-500" />Admission Announcements</h2>
+              <h2 className="flex items-center gap-3 font-sans text-xl font-semibold"><Megaphone className="h-6 w-6 text-gold-500" />{t('Admission Announcements')}</h2>
               <AsyncBlock loading={ann.loading} error={ann.error} onRetry={ann.reload} empty={!ann.data?.length} loaderClass="py-8"
-                emptyProps={{ title: 'No announcements yet', className: 'py-8' }}>
+                emptyProps={{ title: t('No announcements yet'), className: 'py-8' }}>
                 <ul className="mt-4 divide-y divide-slate-100">
                   {ann.data?.map((a) => (
                     <li key={a._id} className="py-3">
@@ -105,7 +105,7 @@ export default function Admissions() {
       {faqs.data?.length > 0 && (
         <section className="section bg-white">
           <div className="container-x max-w-4xl">
-            <SectionHeading eyebrow="FAQ" title="Admission FAQs" />
+            <SectionHeading eyebrow={t('FAQ')} title={t('Admission FAQs')} />
             <Accordion items={faqs.data} />
           </div>
         </section>

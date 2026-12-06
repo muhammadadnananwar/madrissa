@@ -30,10 +30,10 @@ export default function Contact() {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (form.name.trim().length < 2) errs.name = 'Please enter your name';
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) errs.email = 'Please enter a valid email';
-    if (form.subject.trim().length < 3) errs.subject = 'Subject is required';
-    if (form.message.trim().length < 10) errs.message = 'Message must be at least 10 characters';
+    if (form.name.trim().length < 2) errs.name = t('Please enter your name');
+    if (!/^\S+@\S+\.\S+$/.test(form.email)) errs.email = t('Please enter a valid email');
+    if (form.subject.trim().length < 3) errs.subject = t('Subject is required');
+    if (form.message.trim().length < 10) errs.message = t('Message must be at least 10 characters');
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSending(true);
@@ -51,16 +51,16 @@ export default function Contact() {
   };
 
   const items = [
-    [MapPin, 'Address', [c.address, c.city].filter(Boolean).join(', ')],
-    [Phone, 'Phone', c.phones?.join(' · ')],
-    [Mail, 'Email', c.emails?.join(' · ')],
-    [Clock, 'Office hours', c.officeHours],
+    [MapPin, t('Address'), [c.address, c.city && !String(c.address || '').includes(c.city) ? c.city : ''].filter(Boolean).join(', ')],
+    [Phone, t('Phone'), c.phones?.join(' · ')],
+    [Mail, t('Email'), c.emails?.join(' · ')],
+    [Clock, t('Office hours'), c.officeHours],
   ].filter(([, , v]) => v);
 
   return (
     <>
-      <Seo title="Contact Us" description="Get in touch with the University of Muhammadia Saifia." />
-      <PageHero title={t('contactUs')} subtitle="Questions about admissions, programs or campus life? We're here to help." crumbs={[{ label: t('contact') }]} />
+      <Seo title={t('Contact Us')} description={t('Get in touch with the University of Muhammadia Saifia.')} />
+      <PageHero title={t('contactUs')} subtitle={t('Questions about admissions, programs or campus life? We\'re here to help.')} crumbs={[{ label: t('contact') }]} />
       <section className="section bg-surface pt-12">
         <div className="container-x grid gap-8 lg:grid-cols-5">
           <Reveal className="space-y-4 lg:col-span-2">
@@ -74,7 +74,7 @@ export default function Contact() {
               <Link to="/campuses" className="card flex items-center gap-4 p-6 transition hover:shadow-lift">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold-400 text-primary-950"><Building2 className="h-5 w-5" /></span>
                 <span className="flex-1"><span className="block font-semibold text-primary-900">{t('campuses')}</span>
-                  <span className="text-sm text-slate-500">{settings.campuses.map((x) => x.name).join(' · ')} — addresses &amp; directions</span></span>
+                  <span className="text-sm text-slate-500">{settings.campuses.map((x) => x.name).join(' · ')} — {t('addresses & directions')}</span></span>
                 <ChevronRight className="h-5 w-5 text-gold-500 rtl:rotate-180" />
               </Link>
             )}
@@ -101,19 +101,19 @@ export default function Contact() {
             {sent ? (
               <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                 <CheckCircle2 className="h-14 w-14 text-emerald-500" />
-                <h2 className="mt-4 text-2xl font-bold">Message sent</h2>
-                <p className="mt-2 text-slate-600">Thank you for contacting us. Our team will respond as soon as possible.</p>
-                <button type="button" className="btn-outline mt-6" onClick={() => setSent(false)}>Send another message</button>
+                <h2 className="mt-4 text-2xl font-bold">{t('Message sent')}</h2>
+                <p className="mt-2 text-slate-600">{t('Thank you for contacting us. Our team will respond as soon as possible.')}</p>
+                <button type="button" className="btn-outline mt-6" onClick={() => setSent(false)}>{t('Send another message')}</button>
               </div>
             ) : (
               <form onSubmit={submit} noValidate className="grid gap-5 sm:grid-cols-2">
-                <h2 className="font-sans text-xl font-semibold sm:col-span-2">Send us a message</h2>
-                <Input label="Full name" required value={form.name} onChange={set('name')} error={errors.name} autoComplete="name" />
-                <Input label="Email" type="email" required value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" />
-                <Input label="Phone" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} autoComplete="tel" />
-                <Select label="Department (optional)" value={form.department} onChange={set('department')} placeholder="General inquiry" options={(departments || []).map((d) => d.name)} />
-                <Input label="Subject" required className="sm:col-span-2" value={form.subject} onChange={set('subject')} error={errors.subject} />
-                <Textarea label="Message" required rows={6} className="sm:col-span-2" value={form.message} onChange={set('message')} error={errors.message} />
+                <h2 className="font-sans text-xl font-semibold sm:col-span-2">{t('Send us a message')}</h2>
+                <Input label={t('Full name')} required value={form.name} onChange={set('name')} error={errors.name} autoComplete="name" />
+                <Input label={t('Email')} type="email" required value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" />
+                <Input label={t('Phone')} type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} autoComplete="tel" />
+                <Select label={t('Department (optional)')} value={form.department} onChange={set('department')} placeholder={t('General inquiry')} options={(departments || []).map((d) => d.name)} />
+                <Input label={t('Subject')} required className="sm:col-span-2" value={form.subject} onChange={set('subject')} error={errors.subject} />
+                <Textarea label={t('Message')} required rows={6} className="sm:col-span-2" value={form.message} onChange={set('message')} error={errors.message} />
                 <div className="sm:col-span-2">
                   <button type="submit" className="btn-primary" disabled={sending}>{sending ? <Spinner className="h-4 w-4" /> : <Send className="h-4 w-4" />} {t('send')}</button>
                 </div>
@@ -125,13 +125,13 @@ export default function Contact() {
 
       <section className="bg-white">
         {mapQuery ? (
-          <iframe title="University location on Google Maps" className="h-[26rem] w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+          <iframe title={t('University location on Google Maps')} className="h-[26rem] w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
             src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`} />
         ) : (
           <div className="flex h-64 flex-col items-center justify-center gap-2 bg-primary-50 text-center text-primary-700">
             <MapPin className="h-8 w-8" />
-            <p className="font-semibold">Map will appear here</p>
-            <p className="max-w-md text-sm text-slate-500">Set the university location in Admin &gt; Settings &gt; Contact (“Map location”) to enable the Google Maps embed.</p>
+            <p className="font-semibold">{t('Map will appear here')}</p>
+            <p className="max-w-md text-sm text-slate-500">{t('Set the university location in Admin > Settings > Contact (“Map location”) to enable the Google Maps embed.')}</p>
           </div>
         )}
       </section>

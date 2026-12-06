@@ -3,10 +3,10 @@ import { useSite } from '../context/SiteContext';
 
 /** Per-page SEO tags. Title is suffixed with the university name. */
 export default function Seo({ title, description, image, noIndex = false }) {
-  const { settings } = useSite();
-  const site = settings?.seo?.defaultTitle || 'University of Muhammadia Saifia (UMS)';
-  const fullTitle = title ? `${title} | ${settings?.shortName || 'UMS'}` : site;
-  const desc = description || settings?.seo?.defaultDescription || 'Official website of the University of Muhammadia Saifia.';
+  const { settings, lang, t } = useSite();
+  const site = settings?.seo?.defaultTitle || t('University of Muhammadia Saifia');
+  const fullTitle = title ? `${title} | ${lang === 'ur' ? settings?.universityName || site : settings?.shortName || 'UMS'}` : site;
+  const desc = description || settings?.seo?.defaultDescription || t('Official website of the University of Muhammadia Saifia.');
   const url = typeof window !== 'undefined' ? window.location.href : '';
   return (
     <Helmet>

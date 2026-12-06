@@ -45,6 +45,9 @@ class LeaveRequest(TimeStamped):
     substitute = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="substitutions",
                                    help_text="Substitute teacher during leave")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    # Filled when approved: the whole request or only part of it (consecutive days inside the requested dates)
+    approved_start_date = models.DateField(null=True, blank=True, editable=False)
+    approved_end_date = models.DateField(null=True, blank=True, editable=False)
     reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False)
     reviewed_at = models.DateTimeField(null=True, blank=True, editable=False)
     review_remarks = models.CharField(max_length=255, blank=True)
@@ -56,7 +59,26 @@ class LeaveRequest(TimeStamped):
         return f"{self.user.display_name}: {self.leave_type} {self.start_date}→{self.end_date}"
 
     @property
-    def days(self):
+    def requested_days(self):
         if self.half_day:
             return 0.5
         return (self.end_date - self.start_date).days + 1
+
+    @property
+    def effective_start(self):
+        return self.approved_start_date or self.start_date
+
+    @property
+    def effective_end(self):
+        return self.approved_end_date or self.end_date
+
+    @property
+    def days(self):
+        """Days that count: the approved days once approved, otherwise the requested days."""
+        if self.half_day:
+            return 0.5
+        return (self.effective_end - self.effective_start).days + 1
+
+    @property
+    def is_partial(self):
+        return bool(self.approved_start_date) and self.days < self.requested_days

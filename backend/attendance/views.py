@@ -72,7 +72,7 @@ class AttendanceSheetView(APIView):
         subject = request.query_params.get("subject") or None
         existing = {a.student_id: a for a in StudentAttendance.objects.filter(section_id=section_id, date=d, subject_id=subject)}
         from leaves.models import LeaveRequest
-        on_leave = set(LeaveRequest.objects.filter(status="approved", start_date__lte=d, end_date__gte=d)
+        on_leave = set(LeaveRequest.objects.filter(status="approved", approved_start_date__lte=d, approved_end_date__gte=d)
                        .values_list("user_id", flat=True))
         rows = []
         for st in Student.objects.filter(section_id=section_id, status="active").select_related("user"):

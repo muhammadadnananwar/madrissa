@@ -91,6 +91,7 @@ class WebsiteSettings(TimeStamped):
     whatsapp_number = models.CharField(max_length=20, blank=True, help_text="International format without + e.g. 923001234567")
     seo = models.JSONField(default=_default_seo, help_text="defaultTitle, defaultDescription")
     footer_text = models.TextField(blank=True)
+    footer_text_ur = models.TextField("Footer text (Urdu)", blank=True)
 
     class Meta:
         verbose_name = verbose_name_plural = "Website settings"
@@ -110,12 +111,17 @@ class Department(TimeStamped):
     slug = models.SlugField(max_length=200, unique=True, blank=True)
     code = models.CharField(max_length=12, blank=True)
     faculty = models.CharField("Faculty / school", max_length=120, blank=True, help_text="Grouping, e.g. Islamic Sciences")
+    faculty_ur = models.CharField("Faculty / school (Urdu)", max_length=120, blank=True)
     short_description = models.CharField(max_length=400, blank=True)
     short_description_ur = models.CharField("Short description (Urdu)", max_length=400, blank=True)
     introduction = models.TextField(blank=True, help_text="Paragraphs separated by blank lines; '## ' starts a heading, '- ' a bullet")
+    introduction_ur = models.TextField("Introduction (Urdu)", blank=True)
     head_name = models.CharField(max_length=150, blank=True)
+    head_name_ur = models.CharField("Head name (Urdu)", max_length=150, blank=True)
     head_designation = models.CharField(max_length=150, blank=True)
+    head_designation_ur = models.CharField("Head designation (Urdu)", max_length=150, blank=True)
     head_message = models.TextField(blank=True)
+    head_message_ur = models.TextField("Head message (Urdu)", blank=True)
     image = models.ImageField(upload_to="website/departments/", null=True, blank=True)
     image_url = models.URLField(max_length=500, blank=True)
     contact_email = models.EmailField(blank=True)
@@ -165,21 +171,31 @@ class Program(TimeStamped):
     level = models.CharField(max_length=20, choices=Level.choices, default=Level.QURAN)
     delivery_mode = models.CharField(max_length=12, choices=Mode.choices, default=Mode.ON_CAMPUS)
     audience = models.CharField(max_length=80, blank=True, help_text="e.g. Men & Women")
+    audience_ur = models.CharField("Audience (Urdu)", max_length=80, blank=True)
     class_days = models.CharField(max_length=80, blank=True, help_text="e.g. Saturday & Sunday only")
+    class_days_ur = models.CharField("Class days (Urdu)", max_length=80, blank=True)
     department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL, related_name="programs")
     duration = models.CharField(max_length=60, blank=True)
+    duration_ur = models.CharField("Duration (Urdu)", max_length=60, blank=True)
     semesters = models.PositiveIntegerField(null=True, blank=True)
     total_credit_hours = models.PositiveIntegerField(null=True, blank=True)
     shift = models.CharField(max_length=10, choices=Shift.choices, default=Shift.MORNING)
     short_description = models.CharField(max_length=500, blank=True)
+    short_description_ur = models.CharField("Short description (Urdu)", max_length=500, blank=True)
     overview = models.TextField(blank=True, help_text="Paragraphs separated by blank lines; '## ' heading, '- ' bullet")
+    overview_ur = models.TextField("Overview (Urdu)", blank=True)
     eligibility = models.JSONField(default=list, blank=True, help_text="List of lines")
+    eligibility_ur = models.JSONField("Eligibility (Urdu)", default=list, blank=True)
     admission_requirements = models.JSONField(default=list, blank=True, help_text="List of lines")
+    admission_requirements_ur = models.JSONField("Admission requirements (Urdu)", default=list, blank=True)
     career_prospects = models.JSONField(default=list, blank=True, help_text="List of lines")
+    career_prospects_ur = models.JSONField("Career prospects (Urdu)", default=list, blank=True)
     fee = models.JSONField(default=dict, blank=True, help_text="admissionFee, tuitionPerSemester, otherCharges, currency, note")
     seats = models.PositiveIntegerField(null=True, blank=True)
     minimum_percentage = models.PositiveIntegerField(null=True, blank=True)
     image = models.ImageField(upload_to="website/programs/", null=True, blank=True)
+    image_ur = models.ImageField("Image (Urdu lettering)", upload_to="website/programs/", null=True, blank=True,
+                                 help_text="Optional: picture shown when the website is in Urdu (e.g. with the Urdu title)")
     image_url = models.URLField(max_length=500, blank=True)
     is_featured = models.BooleanField(default=False, help_text="Show on the homepage")
     is_admission_open = models.BooleanField(default=True)
@@ -209,7 +225,9 @@ class Faculty(TimeStamped):
     phone = models.CharField(max_length=40, blank=True, help_text="Private — never shown on the website")
     qualifications = models.JSONField(default=list, blank=True, help_text='List of {"degree", "institution", "year"}')
     specialization = models.CharField(max_length=200, blank=True)
+    specialization_ur = models.CharField("Specialization (Urdu)", max_length=200, blank=True)
     bio = models.TextField(blank=True)
+    bio_ur = models.TextField("Bio (Urdu)", blank=True)
     photo = models.ImageField(upload_to="website/faculty/", null=True, blank=True)
     photo_url = models.URLField(max_length=500, blank=True)
     research_interests = models.JSONField(default=list, blank=True)
@@ -239,9 +257,12 @@ class News(TimeStamped):
         PRESS = "press", "Press release"
 
     title = models.CharField(max_length=200)
+    title_ur = models.CharField("Title (Urdu)", max_length=200, blank=True)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     excerpt = models.CharField(max_length=400, blank=True)
+    excerpt_ur = models.CharField("Excerpt (Urdu)", max_length=400, blank=True)
     content = models.TextField(help_text="Paragraphs separated by blank lines; '## ' heading, '- ' bullet")
+    content_ur = models.TextField("Content (Urdu)", blank=True)
     cover_image = models.ImageField(upload_to="website/news/", null=True, blank=True)
     cover_image_url = models.URLField(max_length=500, blank=True)
     category = models.CharField(max_length=15, choices=Category.choices, default=Category.NEWS)
@@ -272,7 +293,9 @@ class Announcement(TimeStamped):
         ADMINISTRATIVE = "administrative", "Administrative"
 
     title = models.CharField(max_length=300)
+    title_ur = models.CharField("Title (Urdu)", max_length=300, blank=True)
     content = models.TextField(blank=True)
+    content_ur = models.TextField("Content (Urdu)", blank=True)
     type = models.CharField(max_length=15, choices=Type.choices, default=Type.GENERAL)
     attachment = models.FileField(upload_to="website/announcements/", null=True, blank=True)
     link = models.CharField(max_length=300, blank=True, help_text="Site path like /admissions/apply or a full URL")
@@ -297,7 +320,9 @@ class CalendarItem(TimeStamped):
         EVENT = "event", "Event"
 
     title = models.CharField(max_length=200)
+    title_ur = models.CharField("Title (Urdu)", max_length=200, blank=True)
     description = models.TextField(blank=True)
+    description_ur = models.TextField("Description (Urdu)", blank=True)
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     category = models.CharField(max_length=15, choices=Category.choices, default=Category.ACADEMIC)
@@ -323,10 +348,12 @@ class GalleryItem(TimeStamped):
         OTHER = "other", "Other"
 
     title = models.CharField(max_length=200)
+    title_ur = models.CharField("Title (Urdu)", max_length=200, blank=True)
     image = models.ImageField(upload_to="website/gallery/", null=True, blank=True)
     image_url = models.URLField(max_length=500, blank=True)
     category = models.CharField(max_length=10, choices=Category.choices, default=Category.CAMPUS)
     description = models.CharField(max_length=300, blank=True)
+    description_ur = models.CharField("Description (Urdu)", max_length=300, blank=True)
     department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL, related_name="gallery_items")
     order = models.PositiveIntegerField(default=0)
     is_published = models.BooleanField(default=True)
@@ -350,7 +377,9 @@ class Document(TimeStamped):
         OTHER = "other", "Other"
 
     title = models.CharField(max_length=200)
+    title_ur = models.CharField("Title (Urdu)", max_length=200, blank=True)
     description = models.CharField(max_length=400, blank=True)
+    description_ur = models.CharField("Description (Urdu)", max_length=400, blank=True)
     category = models.CharField(max_length=12, choices=Category.choices, default=Category.NOTICE)
     file = models.FileField(upload_to="website/documents/", null=True, blank=True)
     file_url = models.URLField(max_length=500, blank=True, help_text="Use instead of uploading a file")
@@ -367,6 +396,7 @@ class Document(TimeStamped):
 
 class MeritList(TimeStamped):
     title = models.CharField(max_length=200)
+    title_ur = models.CharField("Title (Urdu)", max_length=200, blank=True)
     program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name="merit_lists")
     session = models.CharField(max_length=60, blank=True)
     round = models.PositiveIntegerField(default=1)
@@ -405,8 +435,10 @@ class MeritListEntry(TimeStamped):
 class Testimonial(TimeStamped):
     name = models.CharField(max_length=150)
     program = models.CharField(max_length=150, blank=True)
+    program_ur = models.CharField("Program (Urdu)", max_length=150, blank=True)
     batch = models.CharField(max_length=60, blank=True)
     quote = models.TextField(max_length=600)
+    quote_ur = models.TextField("Quote (Urdu)", blank=True)
     photo = models.ImageField(upload_to="website/testimonials/", null=True, blank=True)
     photo_url = models.URLField(max_length=500, blank=True)
     order = models.PositiveIntegerField(default=0)
@@ -429,7 +461,9 @@ class Faq(TimeStamped):
         STUDENT_PORTAL = "student_portal", "Student portal"
 
     question = models.CharField(max_length=300)
+    question_ur = models.CharField("Question (Urdu)", max_length=300, blank=True)
     answer = models.TextField()
+    answer_ur = models.TextField("Answer (Urdu)", blank=True)
     category = models.CharField(max_length=15, choices=Category.choices, default=Category.GENERAL)
     order = models.PositiveIntegerField(default=0)
     is_published = models.BooleanField(default=True)
@@ -444,9 +478,12 @@ class Faq(TimeStamped):
 
 class Page(TimeStamped):
     title = models.CharField(max_length=200)
+    title_ur = models.CharField("Title (Urdu)", max_length=200, blank=True)
     slug = models.SlugField(max_length=200, unique=True, blank=True, help_text="URL: /pages/<slug>")
     summary = models.CharField(max_length=400, blank=True)
+    summary_ur = models.CharField("Summary (Urdu)", max_length=400, blank=True)
     content = models.TextField(help_text="Paragraphs separated by blank lines; '## ' heading, '- ' bullet, '1. ' numbered")
+    content_ur = models.TextField("Content (Urdu)", blank=True)
     meta_description = models.CharField(max_length=300, blank=True)
     is_published = models.BooleanField(default=True)
 

@@ -24,7 +24,7 @@ export function SearchPage() {
 
   return (
     <>
-      <Seo title={q ? `Search: ${q}` : 'Search'} noIndex />
+      <Seo title={q ? `${t('search')}: ${q}` : t('Search')} noIndex />
       <PageHero title={t('search')} crumbs={[{ label: t('search') }]}>
         <form className="relative mt-8 max-w-2xl" onSubmit={(e) => { e.preventDefault(); setParams(input.trim() ? { q: input.trim() } : {}); }}>
           <SearchIcon className="pointer-events-none absolute start-5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -34,11 +34,11 @@ export function SearchPage() {
       </PageHero>
       <section className="section bg-surface pt-12">
         <div className="container-x max-w-4xl">
-          {q.length < 2 ? <p className="text-center text-slate-500">Type at least 2 characters to search.</p> : (
+          {q.length < 2 ? <p className="text-center text-slate-500">{t('Type at least 2 characters to search.')}</p> : (
             <AsyncBlock loading={loading} error={error} onRetry={reload} empty={!data?.results?.length}
-              emptyProps={{ icon: SearchIcon, title: `No results for “${q}”`, description: 'Try different keywords or browse our programs.' }}>
+              emptyProps={{ icon: SearchIcon, title: t('No results for “{q}”', { q }), description: t('Try different keywords or browse our programs.') }}>
               <p className="mb-4 text-sm text-slate-500">{data?.total} results for <b>“{q}”</b></p>
-              {types.length > 1 && <Tabs className="mb-6" value={type} onChange={setType} tabs={[{ value: '', label: t('all') }, ...types.map((x) => ({ value: x, label: titleCase(x) }))]} />}
+              {types.length > 1 && <Tabs className="mb-6" value={type} onChange={setType} tabs={[{ value: '', label: t('all') }, ...types.map((x) => ({ value: x, label: t(x) }))]} />}
               <div className="space-y-3">
                 {results.map((r, i) => {
                   const Icon = TYPE_ICONS[r.type] || File;
@@ -68,6 +68,7 @@ export function SearchPage() {
 export function PageView({ slug: slugProp }) {
   const params = useParams();
   const slug = slugProp || params.slug;
+  const { t } = useSite();
   const { data, loading, error, status, reload } = useFetch(`/public/pages/${slug}`);
   if (loading && !data) return <PageLoader className="min-h-[60vh]" />;
   if (status === 404) return <NotFound />;
@@ -79,8 +80,8 @@ export function PageView({ slug: slugProp }) {
       <section className="section bg-white">
         <div className="container-x max-w-3xl">
           <RichText text={data.content} className="text-lg" />
-          <p className="mt-10 text-sm text-slate-400">Last updated {formatDate(data.updatedAt)}</p>
-          <Link to="/" className="btn-outline mt-6"><ArrowLeft className="h-4 w-4 rtl:rotate-180" />Back to home</Link>
+          <p className="mt-10 text-sm text-slate-400">{t('Last updated')} {formatDate(data.updatedAt)}</p>
+          <Link to="/" className="btn-outline mt-6"><ArrowLeft className="h-4 w-4 rtl:rotate-180" />{t('Back to home')}</Link>
         </div>
       </section>
     </>

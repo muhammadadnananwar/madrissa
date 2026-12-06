@@ -16,6 +16,7 @@ from django.conf import settings
 from django.core.files import File
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -94,6 +95,7 @@ class Command(BaseCommand):
         self.admissions(progs)
         self.stdout.write(self.style.SUCCESS(
             f"Website content loaded: {len(depts)} departments, {len(progs)} programs, {m.Faculty.objects.count()} faculty."))
+        call_command("seed_urdu", stdout=self.stdout)  # Urdu versions (also campus & principal names when branches exist)
 
     # ------------------------------------------------------------------------------------------------------
     def settings(self, data):
@@ -163,10 +165,14 @@ class Command(BaseCommand):
                                         "Agreement to the Jamia rules & regulations"],
                 fee={"currency": "PKR", "note": "Fee is announced by the Jamia office. The monthly fee is due before the 10th of each "
                                                 "month; students obtaining 90% marks have their fee waived."})
-            art = ART / f"{p['code'].lower()}.jpg"
+            art = ART / f"{p['code'].lower()}.jpg"  # English lettering; ART/ur/ has the Urdu lettering
             if art.is_file():
                 with art.open("rb") as fh:
                     prog.image.save(f"{slugify(p['code'])}.jpg", File(fh), save=False)
+            art_ur = ART / "ur" / f"{p['code'].lower()}.jpg"
+            if art_ur.is_file():
+                with art_ur.open("rb") as fh:
+                    prog.image_ur.save(f"{slugify(p['code'])}-ur.jpg", File(fh), save=False)
             prog.save()
             out[p["code"]] = prog
         return out

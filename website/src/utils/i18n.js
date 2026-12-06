@@ -1,7 +1,9 @@
 /**
  * UI strings in English and Urdu. Database content (news, programs...) is shown as entered by editors.
- * Add keys here and use t('key') in components.
+ * Add keys here and use t('key') in components. English phrases can also be keys: see i18n-phrases.js.
  */
+import { URDU_PHRASES } from './i18n-phrases';
+
 export const translations = {
   en: {
     home: 'Home', about: 'About', academics: 'Academics', admissions: 'Admissions', departments: 'Departments',
@@ -22,6 +24,7 @@ export const translations = {
     quran: 'Quran Studies', dars_nizami: 'Dars-e-Nizami', specialization: 'Takhassus', short_course: 'Short Courses', online: 'Online', rules: 'Rules & Regulations',
   },
   ur: {
+    ...URDU_PHRASES,
     home: 'ہوم', about: 'تعارف', academics: 'تعلیمی پروگرام', admissions: 'داخلے', departments: 'شعبہ جات',
     campusLife: 'کیمپس لائف', campuses: 'ہمارے کیمپس', newsEvents: 'خبریں و تقریبات', faculty: 'اساتذہ', contact: 'رابطہ',
     applyNow: 'ابھی اپلائی کریں', explorePrograms: 'پروگرام دیکھیں', studentPortal: 'اسٹوڈنٹ پورٹل', staffLogin: 'اسٹاف لاگ اِن',

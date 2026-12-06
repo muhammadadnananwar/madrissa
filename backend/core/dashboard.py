@@ -130,8 +130,8 @@ def build_dashboard(request):
         from leaves.models import LeaveRequest
         cards += [card("Pending staff leaves", LeaveRequest.objects.filter(status="pending").exclude(
             user__role__in=[R.STUDENT, R.PARENT]).count(), "calendar-off", "/leaves", "warn"),
-            card("On leave today", LeaveRequest.objects.filter(status="approved", start_date__lte=today,
-                                                               end_date__gte=today).count(), "sun", "/leaves")]
+            card("On leave today", LeaveRequest.objects.filter(status="approved", approved_start_date__lte=today,
+                                                               approved_end_date__gte=today).count(), "sun", "/leaves")]
 
     if has_role(user, ADMISSION) and not has_role(user, ADMINS):
         cards += [card("New applications", AdmissionApplication.objects.filter(status="submitted").count(), "inbox", "/m/admissions"),

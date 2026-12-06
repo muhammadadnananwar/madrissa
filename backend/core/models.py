@@ -23,16 +23,22 @@ class Branch(TimeStamped):
         FEMALE = "female", "Banaat (girls / women)"
 
     name = models.CharField(max_length=120, unique=True)
+    name_ur = models.CharField("Name (Urdu)", max_length=120, blank=True)
     code = models.CharField(max_length=20, unique=True, help_text="Short code, e.g. RRS or LHR-2")
     campus_for = models.CharField("Campus for", max_length=10, choices=CampusFor.choices, default=CampusFor.BOTH)
     description = models.TextField(blank=True, help_text="Shown on the public website's Campuses page")
+    description_ur = models.TextField("Description (Urdu)", blank=True)
     photo = models.ImageField(upload_to="branches/", null=True, blank=True, help_text="Campus picture for the website")
     area = models.CharField("Location / area", max_length=120, blank=True, help_text="e.g. Shadbagh, Ravi Rayyan Sharif")
+    area_ur = models.CharField("Location / area (Urdu)", max_length=120, blank=True)
     address = models.TextField(blank=True)
+    address_ur = models.TextField("Address (Urdu)", blank=True)
     city = models.CharField(max_length=80, blank=True)
+    city_ur = models.CharField("City (Urdu)", max_length=80, blank=True)
     phone = models.CharField(max_length=30, blank=True)
     email = models.EmailField(blank=True)
     office_hours = models.CharField(max_length=120, blank=True, help_text="e.g. Sat–Thu, 8:00 am – 2:00 pm")
+    office_hours_ur = models.CharField("Office hours (Urdu)", max_length=120, blank=True)
     map_link = models.URLField("Google Maps link", max_length=500, blank=True,
                                help_text="Share link from Google Maps (Share → Copy link), used for “Get directions”")
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True,

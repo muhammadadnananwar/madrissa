@@ -12,3 +12,10 @@ node render.mjs /tmp/prog/html /tmp/prog/png      # then convert to .jpg into ..
 ```
 
 `seed_demo` attaches `../<slug>.jpg` to each Program with the same slug.
+
+Website (UMS) cards come in two letterings, one per site language:
+
+```bash
+python3 make_html.py /tmp/prog/en --ums --en   # English title  -> backend/cms/seed/programs/<code>.jpg   (Program.image)
+python3 make_html.py /tmp/prog/ur --ums        # Urdu title     -> backend/cms/seed/programs/ur/<code>.jpg (Program.image_ur)
+```

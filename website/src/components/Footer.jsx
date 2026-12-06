@@ -15,7 +15,7 @@ export default function Footer() {
   const cols = [
     { title: t('quickLinks'), links: [['About the Jamia', '/about'], ['Programs & Courses', '/academics'], ['Online Courses', '/academics?mode=online'], ['Departments', '/departments'], ['Our Campuses', '/campuses'], ['Asatiza (Faculty)', '/faculty']] },
     { title: t('admissions'), links: [['Admission Information', '/admissions'], ['Apply Online', '/admissions/apply'], ['Track Application', '/admissions/track'], ['Rules & Regulations', '/pages/rules-and-regulations'], ['Download Center', '/downloads']] },
-    { title: 'Resources', links: [['News', '/news'], ['Events', '/events'], ['Academic Calendar', '/news-events?tab=calendar'], ['Student Portal', `${PORTAL_URL}/login`], ['Staff Login', `${PORTAL_URL}/login`]] },
+    { title: t('Resources'), links: [['News', '/news'], ['Events', '/events'], ['Academic Calendar', '/news-events?tab=calendar'], ['Student Portal', `${PORTAL_URL}/login`], ['Staff Login', `${PORTAL_URL}/login`]] },
   ];
 
   return (
@@ -25,7 +25,6 @@ export default function Footer() {
       <div className="container-x relative grid gap-12 py-16 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <Logo light />
-          {settings?.universityNameUr && <p dir="rtl" className="urdu mt-5 text-start text-xl text-gold-300">{settings.universityNameUr}</p>}
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-primary-200">{settings?.footerText}</p>
           {social.length > 0 && (
             <div className="mt-6">
@@ -50,7 +49,7 @@ export default function Footer() {
             <h3 className="font-sans text-sm font-semibold uppercase tracking-widest text-gold-300">{col.title}</h3>
             <ul className="mt-5 space-y-3 text-sm">
               {col.links.map(([label, to]) => (
-                <li key={label}>{to.startsWith('http') ? <a href={to} className="text-primary-200 transition hover:text-white">{label}</a> : <Link to={to} className="text-primary-200 transition hover:text-white">{label}</Link>}</li>
+                <li key={label}>{to.startsWith('http') ? <a href={to} className="text-primary-200 transition hover:text-white">{t(label)}</a> : <Link to={to} className="text-primary-200 transition hover:text-white">{t(label)}</Link>}</li>
               ))}
             </ul>
           </div>
@@ -59,7 +58,7 @@ export default function Footer() {
         <div className="lg:col-span-2">
           <h3 className="font-sans text-sm font-semibold uppercase tracking-widest text-gold-300">{t('contactUs')}</h3>
           <ul className="mt-5 space-y-4 text-sm text-primary-200">
-            {contact.address && <li className="flex gap-3"><MapPin className="h-4 w-4 shrink-0 text-gold-400" /><span>{contact.address}{contact.city ? `, ${contact.city}` : ''}</span></li>}
+            {contact.address && <li className="flex gap-3"><MapPin className="h-4 w-4 shrink-0 text-gold-400" /><span>{contact.address}{contact.city && !String(contact.address).includes(contact.city) ? `, ${contact.city}` : ''}</span></li>}
             {contact.phones?.map((p) => <li key={p} className="flex gap-3"><Phone className="h-4 w-4 shrink-0 text-gold-400" /><span dir="ltr">{p}</span></li>)}
             {contact.emails?.map((e) => <li key={e} className="flex gap-3"><Mail className="h-4 w-4 shrink-0 text-gold-400" /><span className="break-all">{e}</span></li>)}
             {contact.officeHours && <li className="flex gap-3"><Clock className="h-4 w-4 shrink-0 text-gold-400" /><span>{contact.officeHours}</span></li>}
@@ -68,12 +67,12 @@ export default function Footer() {
       </div>
       <div className="relative border-t border-white/10">
         <div className="container-x flex flex-col items-center justify-between gap-3 py-6 text-xs text-primary-300 sm:flex-row">
-          <p>© {year} {settings?.universityName || 'University of Muhammadia Saifia'}. {t('allRightsReserved')}</p>
+          <p>© {year} {settings?.universityName || t('University of Muhammadia Saifia')}. {t('allRightsReserved')}</p>
           <div className="flex gap-5">
             <Link to="/pages/privacy-policy" className="hover:text-white">{t('privacy')}</Link>
             <Link to="/pages/terms-of-use" className="hover:text-white">{t('terms')}</Link>
             <Link to="/contact" className="hover:text-white">{t('contact')}</Link>
-            <a href={`${PORTAL_URL}/login`} className="hover:text-white">Portal</a>
+            <a href={`${PORTAL_URL}/login`} className="hover:text-white">{t('Portal')}</a>
           </div>
         </div>
       </div>

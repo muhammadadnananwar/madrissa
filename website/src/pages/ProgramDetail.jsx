@@ -25,7 +25,7 @@ function ListCard({ icon: Icon, title, items }) {
 
 export default function ProgramDetail() {
   const { slug } = useParams();
-  const { t, settings, lang, pick } = useSite();
+  const { t, settings, lang } = useSite();
   const { data: p, loading, error, status, reload } = useFetch(`/public/programs/${slug}`);
 
   if (loading && !p) return <PageLoader className="min-h-[60vh]" />;
@@ -34,27 +34,26 @@ export default function ProgramDetail() {
 
   const fee = p.fee || {};
   const facts = [
-    [Layers, 'Category', levelLabel(p.level, lang)],
-    [MonitorSmartphone, 'Mode', modeLabel(p.deliveryMode || 'on_campus', lang)],
+    [Layers, t('Category'), levelLabel(p.level, lang)],
+    [MonitorSmartphone, t('Mode'), modeLabel(p.deliveryMode || 'on_campus', lang)],
     [Clock, t('duration'), p.duration],
-    [Users, 'For', p.audience],
-    [CalendarDays, 'Class days', p.classDays],
-    [BookOpen, 'Credit Hours', p.totalCreditHours],
-    [GraduationCap, 'Seats', p.seats],
+    [Users, t('For'), p.audience],
+    [CalendarDays, t('Class days'), p.classDays],
+    [BookOpen, t('Credit Hours'), p.totalCreditHours],
+    [GraduationCap, t('Seats'), p.seats],
   ].filter(([, , v]) => v).slice(0, 5);
-  const title = pick(p, 'title');
+  const { title } = p;
 
   return (
     <>
       <Seo title={p.title} description={p.shortDescription} image={p.image} />
       <PageHero title={title} subtitle={p.shortDescription} image={p.image}
         crumbs={[{ label: t('academics'), to: '/academics' }, { label: p.title }]}>
-        {lang !== 'ur' && p.titleUr && <p dir="rtl" className="urdu mt-3 text-start text-2xl text-gold-300">{p.titleUr}</p>}
         <div className="mt-8 flex flex-wrap items-center gap-3">
           {p.isAdmissionOpen && settings?.admissionsOpen
             ? <Link to={`/admissions/apply?program=${p._id}`} className="btn-gold">{t('applyNow')} <ArrowRight className="h-4 w-4 rtl:rotate-180" /></Link>
-            : <span className="badge bg-white/10 px-4 py-2 text-white">Admissions currently closed</span>}
-          {p.department && <Link to={`/departments/${p.department.slug}`} className="btn-ghost-light">{pick(p.department, 'name')}</Link>}
+            : <span className="badge bg-white/10 px-4 py-2 text-white">{t('Admissions currently closed')}</span>}
+          {p.department && <Link to={`/departments/${p.department.slug}`} className="btn-ghost-light">{p.department.name}</Link>}
           <PlaceholderBadge show={p.isPlaceholder} />
         </div>
       </PageHero>
@@ -79,7 +78,7 @@ export default function ProgramDetail() {
             </Reveal>
             <ListCard icon={GraduationCap} title={t('eligibility')} items={p.eligibility} />
             <ListCard icon={FileCheck2} title={t('requirements')} items={p.admissionRequirements} />
-            <ListCard icon={Briefcase} title="Career Prospects" items={p.careerProspects} />
+            <ListCard icon={Briefcase} title={t('Career Prospects')} items={p.careerProspects} />
           </div>
 
           <aside className="space-y-6 lg:sticky lg:top-28 lg:self-start">
@@ -88,7 +87,7 @@ export default function ProgramDetail() {
                 <h2 className="flex items-center gap-2 font-sans text-lg font-semibold text-white"><Coins className="h-5 w-5 text-gold-400" />{t('feeStructure')}</h2>
               </div>
               <dl className="space-y-4 p-6 text-sm">
-                {[['Admission fee (one-time)', fee.admissionFee], ['Tuition per semester', fee.tuitionPerSemester], ['Other charges', fee.otherCharges]].map(([label, v]) => (
+                {[[t('Admission fee (one-time)'), fee.admissionFee], [t('Tuition per semester'), fee.tuitionPerSemester], [t('Other charges'), fee.otherCharges]].map(([label, v]) => (
                   <div key={label} className="flex items-center justify-between gap-4">
                     <dt className="text-primary-200">{label}</dt>
                     <dd className="font-semibold">{formatMoney(v, fee.currency)}</dd>
@@ -99,22 +98,22 @@ export default function ProgramDetail() {
             </Reveal>
 
             <Reveal className="card p-6">
-              <h3 className="font-sans text-base font-semibold">Ready to apply?</h3>
-              <p className="mt-2 text-sm text-slate-600">Complete the online form and upload your documents. You can track your application anytime.</p>
+              <h3 className="font-sans text-base font-semibold">{t('Ready to apply?')}</h3>
+              <p className="mt-2 text-sm text-slate-600">{t('Complete the online form and upload your documents. You can track your application anytime.')}</p>
               <div className="mt-5 flex flex-col gap-2">
                 <Link to={`/admissions/apply?program=${p._id}`} className="btn-primary w-full">{t('applyOnline')}</Link>
-                <Link to="/downloads?category=prospectus" className="btn-outline w-full">Download Prospectus</Link>
+                <Link to="/downloads?category=prospectus" className="btn-outline w-full">{t('Download Prospectus')}</Link>
               </div>
             </Reveal>
 
             {p.related?.length > 0 && (
               <Reveal className="card p-6">
-                <h3 className="font-sans text-base font-semibold">Related programs</h3>
+                <h3 className="font-sans text-base font-semibold">{t('Related programs')}</h3>
                 <ul className="mt-4 space-y-2">
                   {p.related.map((r) => (
                     <li key={r._id}>
                       <Link to={`/academics/programs/${r.slug}`} className="flex items-center justify-between rounded-xl p-3 text-sm transition hover:bg-primary-50">
-                        <span className="font-medium text-primary-900">{pick(r, 'title')}</span><ArrowRight className="h-4 w-4 text-gold-500 rtl:rotate-180" />
+                        <span className="font-medium text-primary-900">{r.title}</span><ArrowRight className="h-4 w-4 text-gold-500 rtl:rotate-180" />
                       </Link>
                     </li>
                   ))}

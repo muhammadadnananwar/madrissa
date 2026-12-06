@@ -200,6 +200,23 @@ class BranchScopeTests(DemoDataTestCase):
         self.assertIn("31.6,74.3", rows["BNT"]["mapEmbedUrl"].replace("%2C", ","))
         self.assertTrue(rows["BNT"]["directionsUrl"].startswith("https://www.google.com/maps/dir/"))
         self.assertEqual(rows["BNT"]["campusFor"], "female")
+        self.assertEqual(rows["BNT"]["nameUr"], "بنات کیمپس")
+
+    def test_public_site_has_principals_and_urdu_content(self):
+        s = self.client.get("/api/site/public/settings").json()["data"]
+        principals = {p["designation"]: p for p in s["principals"]}
+        self.assertEqual(len(principals), 5)  # one per campus listed on the website
+        self.assertEqual(principals["Principal, Banaat Campus"]["nameUr"], "خدیجہ نور")
+        self.assertTrue(principals["Principal, Banaat Campus"]["designationUr"].startswith("پرنسپل"))
+        self.assertTrue(s["hero"]["titleUr"] and s["leadership"][0]["nameUr"] and s["admissions"]["generalRequirementsUr"])
+        prog = self.client.get("/api/site/public/programs/" + self.client.get("/api/site/public/programs").json()["data"][0]["slug"]).json()["data"]
+        self.assertTrue(prog["titleUr"] and prog["shortDescriptionUr"] and prog["imageUr"])
+        self.assertNotEqual(prog["image"], prog["imageUr"])  # English and Urdu lettering
+        rules = self.client.get("/api/site/public/pages/rules-and-regulations").json()["data"]
+        self.assertNotRegex(rules["content"] + rules["summary"], r"[\u0600-\u06FF]")  # English text holds no Urdu ...
+        self.assertIn("قواعد", rules["contentUr"])                                    # ... it moved to the Urdu twin
+        hits = self.client.get("/api/site/public/search", {"q": "قرآن"}).json()["data"]["results"]
+        self.assertTrue(hits and hits[0]["titleUr"])
 
     def test_website_and_administration_are_super_admin_only(self):
         from core.viewsets import REGISTRY, SUPER_ONLY_GROUPS

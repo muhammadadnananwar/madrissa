@@ -2,22 +2,24 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, ListOrdered, Printer, Search } from 'lucide-react';
 import Seo from '../components/Seo';
+import { useSite } from '../context/SiteContext';
 import { PageHero } from '../components/common';
 import { AsyncBlock, Reveal } from '../components/ui';
 import { useFetch } from '../hooks/useFetch';
 import { formatDate } from '../utils/format';
 
 export function MeritListIndex() {
+  const { t } = useSite();
   const { data, loading, error, reload } = useFetch('/public/merit-lists');
   return (
     <>
-      <Seo title="Merit Lists" description="Published admission merit lists of UMS." />
-      <PageHero title="Merit Lists" subtitle="Merit lists are published here once finalised by the admissions committee."
-        crumbs={[{ label: 'Admissions', to: '/admissions' }, { label: 'Merit Lists' }]} />
+      <Seo title={t('Merit Lists')} description={t('Published admission merit lists of UMS.')} />
+      <PageHero title={t('Merit Lists')} subtitle={t('Merit lists are published here once finalised by the admissions committee.')}
+        crumbs={[{ label: t('Admissions'), to: '/admissions' }, { label: t('Merit Lists') }]} />
       <section className="section bg-surface pt-12">
         <div className="container-x">
           <AsyncBlock loading={loading} error={error} onRetry={reload} empty={!data?.length}
-            emptyProps={{ icon: ListOrdered, title: 'No merit lists published yet', description: 'Please check back after the admission deadline.' }}>
+            emptyProps={{ icon: ListOrdered, title: t('No merit lists published yet'), description: t('Please check back after the admission deadline.') }}>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {data?.map((m, i) => (
                 <Reveal key={m._id} delay={i * 0.05}>
@@ -41,6 +43,7 @@ export function MeritListIndex() {
 }
 
 export function MeritListDetail() {
+  const { t } = useSite();
   const { id } = useParams();
   const { data, loading, error, reload } = useFetch(`/public/merit-lists/${id}`);
   const [q, setQ] = useState('');
@@ -48,9 +51,9 @@ export function MeritListDetail() {
 
   return (
     <>
-      <Seo title={data?.title || 'Merit List'} />
-      <PageHero title={data?.title || 'Merit List'} subtitle={data ? `${data.program?.title} · ${data.session} · Published ${formatDate(data.publishedAt)}` : ''}
-        crumbs={[{ label: 'Admissions', to: '/admissions' }, { label: 'Merit Lists', to: '/admissions/merit-lists' }, { label: `Round ${data?.round || ''}` }]} />
+      <Seo title={data?.title || t('Merit List')} />
+      <PageHero title={data?.title || t('Merit List')} subtitle={data ? `${data.program?.title} · ${data.session} · ${t('Published')} ${formatDate(data.publishedAt)}` : ''}
+        crumbs={[{ label: t('Admissions'), to: '/admissions' }, { label: t('Merit Lists'), to: '/admissions/merit-lists' }, { label: t('Round {n}', { n: data?.round || '' }) }]} />
       <section className="section bg-surface pt-12">
         <div className="container-x">
           <AsyncBlock loading={loading} error={error} onRetry={reload}>
@@ -58,13 +61,13 @@ export function MeritListDetail() {
             <div className="no-print mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative w-full sm:max-w-sm">
                 <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input className="input ps-11" placeholder="Find by application number or name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search merit list" />
+                <input className="input ps-11" placeholder={t('Find by application number or name')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Search merit list')} />
               </div>
-              <button type="button" onClick={() => window.print()} className="btn-outline"><Printer className="h-4 w-4" />Print</button>
+              <button type="button" onClick={() => window.print()} className="btn-outline"><Printer className="h-4 w-4" />{t('Print')}</button>
             </div>
             <div className="card overflow-x-auto">
               <table className="w-full min-w-[540px]">
-                <thead className="bg-primary-50"><tr><th className="table-th">Merit #</th><th className="table-th">Application No.</th><th className="table-th">Name</th><th className="table-th">Aggregate</th></tr></thead>
+                <thead className="bg-primary-50"><tr><th className="table-th">{t('Merit #')}</th><th className="table-th">{t('Application No.')}</th><th className="table-th">{t('Name')}</th><th className="table-th">{t('Aggregate')}</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {rows.map((e) => (
                     <tr key={e.applicationNumber} className="hover:bg-primary-50/40">
@@ -74,7 +77,7 @@ export function MeritListDetail() {
                       <td className="table-td">{e.aggregate != null ? `${Number(e.aggregate).toFixed(2)}%` : '—'}</td>
                     </tr>
                   ))}
-                  {!rows.length && <tr><td colSpan={4} className="table-td py-10 text-center text-slate-500">No matching entries</td></tr>}
+                  {!rows.length && <tr><td colSpan={4} className="table-td py-10 text-center text-slate-500">{t('No matching entries')}</td></tr>}
                 </tbody>
               </table>
             </div>

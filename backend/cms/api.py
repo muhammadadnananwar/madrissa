@@ -124,6 +124,36 @@ class PublicForm(Public):
 # ------------------------------------------------------------------------------------------ serialisers
 
 
+
+def camel(name):
+    head, *rest = name.split("_")
+    return head + "".join(w.capitalize() for w in rest)
+
+
+def add_urdu(out, obj):
+    """For every key in ``out`` whose model has a ``<field>_ur`` twin, add ``<key>Ur`` (the website shows it in Urdu)."""
+    if not isinstance(out, dict) or obj is None:
+        return out
+    for f in obj._meta.concrete_fields:
+        if f.name.endswith("_ur"):
+            key = camel(f.name[:-3]) + "Ur"
+            if camel(f.name[:-3]) in out and key not in out:
+                out[key] = getattr(obj, f.name)
+    return out
+
+
+def urdu(fn):
+    """Decorator for the *_out helpers: adds the Urdu twins of the fields they return."""
+    from functools import wraps
+    from django.db.models import Model
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        out = fn(*args, **kwargs)
+        return add_urdu(out, next((a for a in args if isinstance(a, Model)), None))
+    return wrapper
+
+
 def absolute(request, data):
     """Turn /media/... paths stored inside the settings JSON into absolute URLs (the website may be on another domain)."""
     if isinstance(data, dict):
@@ -150,17 +180,19 @@ def settings_out(request, s):
         "shortName": s.short_name, "tagline": s.tagline, "taglineUr": s.tagline_ur, "logo": "/logo.svg",
         "hero": hero, "admissionBanner": s.admission_banner, "admissionsOpen": s.admissions_open,
         "currentSession": s.current_session, "stats": s.stats, "about": about, "viceChancellor": vc,
-        "chancellor": s.chancellor, "leadership": s.leadership, "whyChoose": s.why_choose,
+        "chancellor": s.chancellor, "leadership": s.leadership, "principals": principals_out(request), "whyChoose": s.why_choose,
         "campusFacilities": s.campus_facilities, "societies": s.societies, "admissions": s.admissions,
         "contact": s.contact, "social": s.social, "whatsappNumber": s.whatsapp_number, "seo": s.seo,
-        "footerText": s.footer_text, "updatedAt": iso(s.updated_at),
+        "footerText": s.footer_text, "footerTextUr": s.footer_text_ur, "updatedAt": iso(s.updated_at),
     }
 
 
+@urdu
 def dept_ref(d):
     return {"_id": str(d.pk), "name": d.name, "nameUr": d.name_ur, "slug": d.slug} if d else None
 
 
+@urdu
 def dept_out(request, d, full=False):
     out = {"_id": str(d.pk), "name": d.name, "nameUr": d.name_ur, "slug": d.slug, "code": d.code, "faculty": d.faculty,
            "shortDescription": d.short_description, "shortDescriptionUr": d.short_description_ur,
@@ -172,19 +204,21 @@ def dept_out(request, d, full=False):
     return out
 
 
+@urdu
 def program_out(request, p, full=False):
     out = {"_id": str(p.pk), "title": p.title, "titleUr": p.title_ur, "slug": p.slug, "code": p.code, "level": p.level,
            "deliveryMode": p.delivery_mode, "audience": p.audience, "classDays": p.class_days,
            "department": dept_ref(p.department), "duration": p.duration, "semesters": p.semesters,
            "totalCreditHours": p.total_credit_hours, "shift": p.shift, "shortDescription": p.short_description,
            "eligibility": p.eligibility, "admissionRequirements": p.admission_requirements, "fee": p.fee,
-           "seats": p.seats, "minimumPercentage": p.minimum_percentage, "image": media(request, p.image, p.image_url),
+           "seats": p.seats, "minimumPercentage": p.minimum_percentage, "image": media(request, p.image, p.image_url), "imageUr": media(request, p.image_ur),
            "isFeatured": p.is_featured, "isAdmissionOpen": p.is_admission_open, "isPlaceholder": p.is_placeholder}
     if full:
         out.update(overview=p.overview, careerProspects=p.career_prospects)
     return out
 
 
+@urdu
 def faculty_out(request, f, full=False):
     out = {"_id": str(f.pk), "name": f.name, "nameUr": f.name_ur, "slug": f.slug, "designation": f.designation,
            "designationUr": f.designation_ur, "department": dept_ref(f.department), "photo": media(request, f.photo, f.photo_url),
@@ -195,6 +229,7 @@ def faculty_out(request, f, full=False):
     return out
 
 
+@urdu
 def news_out(request, n, full=False):
     out = {"_id": str(n.pk), "title": n.title, "slug": n.slug, "excerpt": n.excerpt,
            "coverImage": media(request, n.cover_image, n.cover_image_url), "category": n.category, "tags": n.tags,
@@ -213,32 +248,38 @@ def event_out(request, e, full=False):
     return out
 
 
+@urdu
 def announcement_out(request, a):
     return {"_id": str(a.pk), "title": a.title, "content": a.content, "type": a.type, "link": a.link,
             "attachment": media(request, a.attachment), "isPinned": a.is_pinned, "publishDate": iso(a.publish_date),
             "expiresAt": iso(a.expires_at)}
 
 
+@urdu
 def gallery_out(request, g):
     return {"_id": str(g.pk), "title": g.title, "image": media(request, g.image, g.image_url), "category": g.category,
             "description": g.description}
 
 
+@urdu
 def document_out(request, d):
     return {"_id": str(d.pk), "title": d.title, "description": d.description, "category": d.category,
             "fileType": "application/pdf" if (d.file and d.file.name.lower().endswith(".pdf")) or d.file_url.lower().endswith(".pdf") else "",
             "downloads": d.downloads, "createdAt": iso(d.created_at)}
 
 
+@urdu
 def testimonial_out(request, t):
     return {"_id": str(t.pk), "name": t.name, "program": t.program, "batch": t.batch, "quote": t.quote,
             "photo": media(request, t.photo, t.photo_url), "isPlaceholder": t.is_placeholder}
 
 
+@urdu
 def faq_out(f):
     return {"_id": str(f.pk), "question": f.question, "answer": f.answer, "category": f.category, "order": f.order}
 
 
+@urdu
 def merit_out(m, entries=False):
     out = {"_id": str(m.pk), "title": m.title, "program": {"_id": str(m.program_id), "title": m.program.title, "code": m.program.code},
            "session": m.session, "round": m.round, "notes": m.notes, "publishedAt": iso(m.published_at)}
@@ -284,9 +325,27 @@ def public_branches():
 
 
 def campuses_out():
-    return [{"id": b.id, "name": b.name, "city": b.city, "campusFor": b.campus_for} for b in public_branches()]
+    return [{"id": b.id, "name": b.name, "nameUr": b.name_ur, "city": b.city, "cityUr": b.city_ur, "campusFor": b.campus_for}
+            for b in public_branches()]
 
 
+def principals_out(request):
+    """The principal of every campus listed on the website (branch head, else the branch's principal account)."""
+    from core.branching import unscoped
+    out = []
+    with unscoped():
+        for b in public_branches().select_related("head"):
+            head = b.head if b.head and b.head.is_active and b.head.role == R.PRINCIPAL else (
+                User._base_manager.filter(branch=b, role=R.PRINCIPAL, is_active=True).order_by("id").first())
+            if not head:
+                continue
+            out.append({"name": head.display_name, "nameUr": head.name_arabic, "designation": f"Principal, {b.name}",
+                        "designationUr": f"پرنسپل، {b.name_ur or b.name}", "photo": media(request, head.photo),
+                        "campusId": b.id, "campusFor": b.campus_for})
+    return out
+
+
+@urdu
 def branch_out(request, b):
     """A campus for the website. Map: exact pin when coordinates are set, else the address."""
     pin = f"{float(b.latitude)},{float(b.longitude)}" if b.latitude is not None and b.longitude is not None else ""
@@ -357,8 +416,8 @@ class ProgramDetailView(Public):
             return fail("Program not found", 404)
         data = program_out(request, p, full=True)
         related = programs_qs().filter(department=p.department).exclude(pk=p.pk)[:3] if p.department_id else []
-        data["related"] = [{"_id": str(r.pk), "title": r.title, "titleUr": r.title_ur, "slug": r.slug, "level": r.level,
-                            "duration": r.duration, "deliveryMode": r.delivery_mode} for r in related]
+        data["related"] = [add_urdu({"_id": str(r.pk), "title": r.title, "titleUr": r.title_ur, "slug": r.slug, "level": r.level,
+                            "duration": r.duration, "deliveryMode": r.delivery_mode}, r) for r in related]
         return ok(data)
 
 
@@ -381,8 +440,8 @@ class DepartmentDetailView(Public):
         if not d:
             return fail("Department not found", 404)
         data = dept_out(request, d, full=True)
-        data["programs"] = [{"_id": str(p.pk), "title": p.title, "titleUr": p.title_ur, "slug": p.slug, "level": p.level,
-                             "deliveryMode": p.delivery_mode, "duration": p.duration, "shortDescription": p.short_description}
+        data["programs"] = [add_urdu({"_id": str(p.pk), "title": p.title, "titleUr": p.title_ur, "slug": p.slug, "level": p.level,
+                             "deliveryMode": p.delivery_mode, "duration": p.duration, "shortDescription": p.short_description}, p)
                             for p in d.programs.filter(is_active=True)]
         data["faculty"] = [faculty_out(request, f) for f in d.faculty_members.filter(is_active=True)]
         data["galleryItems"] = [gallery_out(request, g) for g in d.gallery_items.filter(is_published=True)]
@@ -425,8 +484,8 @@ class NewsDetailView(Public):
         if not n:
             return fail("Article not found", 404)
         data = news_out(request, n, full=True)
-        data["recent"] = [{"_id": str(r.pk), "title": r.title, "slug": r.slug, "publishedAt": iso(r.published_at),
-                           "coverImage": media(request, r.cover_image, r.cover_image_url)} for r in news_qs().exclude(pk=n.pk)[:4]]
+        data["recent"] = [add_urdu({"_id": str(r.pk), "title": r.title, "slug": r.slug, "publishedAt": iso(r.published_at),
+                           "coverImage": media(request, r.cover_image, r.cover_image_url)}, r) for r in news_qs().exclude(pk=n.pk)[:4]]
         return ok(data)
 
 
@@ -471,8 +530,8 @@ class CalendarView(Public):
             qs = qs.filter(category=request.query_params["category"])
         if request.query_params.get("term"):
             qs = qs.filter(term=request.query_params["term"])
-        return ok([{"_id": str(c.pk), "title": c.title, "description": c.description, "startDate": iso(c.start_date),
-                    "endDate": iso(c.end_date), "category": c.category, "term": c.term} for c in qs])
+        return ok([add_urdu({"_id": str(c.pk), "title": c.title, "description": c.description, "startDate": iso(c.start_date),
+                             "endDate": iso(c.end_date), "category": c.category, "term": c.term}, c) for c in qs])
 
 
 class GalleryView(Public):
@@ -536,8 +595,8 @@ class PageView(Public):
         p = Page.objects.filter(slug=slug, is_published=True).first()
         if not p:
             return fail("Page not found", 404)
-        return ok({"_id": str(p.pk), "title": p.title, "slug": p.slug, "summary": p.summary, "content": p.content,
-                   "metaDescription": p.meta_description, "updatedAt": iso(p.updated_at)})
+        return ok(add_urdu({"_id": str(p.pk), "title": p.title, "slug": p.slug, "summary": p.summary, "content": p.content,
+                            "metaDescription": p.meta_description, "updatedAt": iso(p.updated_at)}, p))
 
 
 class SearchView(Public):
@@ -552,24 +611,31 @@ class SearchView(Public):
                 cond |= Q(**{f"{f}__icontains": q})
             return cond
 
+        def hit(kind, obj, title, desc, url, **extra):
+            """A search result, with the Urdu title / description when the record has them."""
+            out = {"type": kind, "title": getattr(obj, title), "titleUr": getattr(obj, f"{title}_ur", ""),
+                   "description": (getattr(obj, desc, "") or "")[:200] if desc else "",
+                   "descriptionUr": (getattr(obj, f"{desc}_ur", "") or "")[:200] if desc else "", "url": url, **extra}
+            return out
+
         results = [
-            *({"type": "program", "title": p.title, "description": p.short_description, "url": f"/academics/programs/{p.slug}"}
-              for p in programs_qs().filter(has("title", "title_ur", "code", "short_description"))[:6]),
-            *({"type": "department", "title": d.name, "description": d.short_description, "url": f"/departments/{d.slug}"}
-              for d in Department.objects.filter(is_active=True).filter(has("name", "name_ur", "short_description"))[:5]),
-            *({"type": "faculty", "title": f.name, "description": f.designation, "url": f"/faculty/{f.slug}"}
-              for f in Faculty.objects.filter(is_active=True).filter(has("name", "name_ur", "designation", "specialization"))[:5]),
-            *({"type": "news", "title": n.title, "description": n.excerpt, "url": f"/news/{n.slug}"}
-              for n in news_qs().filter(has("title", "excerpt"))[:5]),
-            *({"type": "event", "title": e.title, "description": (e.description or "")[:200], "url": f"/events/{e.slug}"}
+            *(hit("program", p, "title", "short_description", f"/academics/programs/{p.slug}")
+              for p in programs_qs().filter(has("title", "title_ur", "code", "short_description", "short_description_ur"))[:6]),
+            *(hit("department", d, "name", "short_description", f"/departments/{d.slug}")
+              for d in Department.objects.filter(is_active=True).filter(has("name", "name_ur", "short_description", "short_description_ur"))[:5]),
+            *(hit("faculty", f, "name", "designation", f"/faculty/{f.slug}")
+              for f in Faculty.objects.filter(is_active=True).filter(has("name", "name_ur", "designation", "designation_ur", "specialization"))[:5]),
+            *(hit("news", n, "title", "excerpt", f"/news/{n.slug}")
+              for n in news_qs().filter(has("title", "title_ur", "excerpt", "excerpt_ur"))[:5]),
+            *(hit("event", e, "title", "description", f"/events/{e.slug}")
               for e in events_qs().filter(has("title", "description"))[:5]),
-            *({"type": "document", "title": d.title, "description": d.description,
-               "url": request.build_absolute_uri(f"/api/site/public/documents/{d.pk}/download"), "external": True}
-              for d in documents_qs().filter(has("title", "description"))[:5]),
-            *({"type": "page", "title": p.title, "description": p.summary, "url": f"/pages/{p.slug}"}
-              for p in Page.objects.filter(is_published=True).filter(has("title", "summary"))[:5]),
-            *({"type": "announcement", "title": a.title, "description": f"{a.type} announcement", "url": "/news-events?tab=announcements"}
-              for a in announcements_qs().filter(has("title"))[:5]),
+            *(hit("document", d, "title", "description", request.build_absolute_uri(f"/api/site/public/documents/{d.pk}/download"),
+                  external=True)
+              for d in documents_qs().filter(has("title", "title_ur", "description", "description_ur"))[:5]),
+            *(hit("page", p, "title", "summary", f"/pages/{p.slug}")
+              for p in Page.objects.filter(is_published=True).filter(has("title", "title_ur", "summary", "summary_ur"))[:5]),
+            *(hit("announcement", a, "title", None, "/news-events?tab=announcements")
+              for a in announcements_qs().filter(has("title", "title_ur"))[:5]),
         ]
         return ok({"query": q, "results": results, "total": len(results)})
 

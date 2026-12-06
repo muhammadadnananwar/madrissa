@@ -1,5 +1,6 @@
 import { forwardRef, useId } from 'react';
 import { FileText, UploadCloud, X } from 'lucide-react';
+import { useSite } from '../context/SiteContext';
 
 /** Label + control + error/hint wrapper with proper aria wiring. */
 export function Field({ label, error, hint, required, children, className = '', id: idProp }) {
@@ -66,9 +67,10 @@ const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math
 /** Drop-zone style file picker (controlled; value is a File or null). */
 export function FileDrop({ label, file, onChange, accept = '.pdf,.jpg,.jpeg,.png', error, required, hint, maxMb = 5 }) {
   const id = useId();
+  const { t } = useSite();
   const pick = (f) => {
     if (!f) return;
-    if (f.size > maxMb * 1048576) { onChange(null, `File is larger than ${maxMb} MB`); return; }
+    if (f.size > maxMb * 1048576) { onChange(null, t('File is larger than {n} MB', { n: maxMb })); return; }
     onChange(f, null);
   };
   return (
@@ -81,7 +83,7 @@ export function FileDrop({ label, file, onChange, accept = '.pdf,.jpg,.jpeg,.png
             <p className="truncate text-sm font-medium text-primary-900">{file.name}</p>
             <p className="text-xs text-slate-500">{fmtSize(file.size)}</p>
           </div>
-          <button type="button" onClick={() => onChange(null, null)} className="btn-icon h-8 w-8" aria-label={`Remove ${label}`}><X className="h-4 w-4" /></button>
+          <button type="button" onClick={() => onChange(null, null)} className="btn-icon h-8 w-8" aria-label={`${t('Remove')} ${label}`}><X className="h-4 w-4" /></button>
         </div>
       ) : (
         <label htmlFor={id}
@@ -89,8 +91,8 @@ export function FileDrop({ label, file, onChange, accept = '.pdf,.jpg,.jpeg,.png
           onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files?.[0]); }}
           className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-5 text-center transition hover:border-primary-400 hover:bg-primary-50/40 ${error ? 'border-red-300' : 'border-slate-200'}`}>
           <UploadCloud className="h-6 w-6 text-primary-500" />
-          <span className="text-sm font-medium text-primary-800">Click or drag file</span>
-          <span className="text-xs text-slate-500">{hint || `PDF, JPG or PNG · max ${maxMb} MB`}</span>
+          <span className="text-sm font-medium text-primary-800">{t('Click or drag file')}</span>
+          <span className="text-xs text-slate-500">{hint || t('PDF, JPG or PNG · max {n} MB', { n: maxMb })}</span>
           <input id={id} type="file" accept={accept} className="sr-only" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
       )}

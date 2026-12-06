@@ -145,6 +145,77 @@ class WorkflowTests(DemoDataTestCase):
         self.assertEqual(r2.status_code, 200, r2.content)
         self.assertTrue(StudentAttendance.objects.filter(student__user=student, date=start, status="leave").exists())
 
+    def test_leave_partial_approval(self):
+        from attendance.models import StudentAttendance
+        from communication.models import Notification
+        from leaves.models import LeaveRequest, LeaveType
+        lt = LeaveType.objects.get(code="SL")
+        student = User.objects.get(username="student1")
+        start = timezone.localdate() + timedelta(days=40)
+        while start.weekday() != 0:      # Monday..Friday: no weekly holiday inside
+            start += timedelta(days=1)
+        end = start + timedelta(days=4)
+        r = self.client_for("parent1").post("/api/leave-requests/", {
+            "user": student.id, "leave_type": lt.id, "start_date": str(start), "end_date": str(end), "reason": "Travel"},
+            format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        url = f"/api/leave-requests/{r.data['id']}/approve/"
+        approver = self.client_for("qari.yusuf")
+        # outside the requested dates -> rejected, nothing changes
+        bad = approver.post(url, {"approved_start": str(start), "approved_end": str(end + timedelta(days=1))}, format="json")
+        self.assertEqual(bad.status_code, 400, bad.content)
+        self.assertEqual(LeaveRequest.objects.get(pk=r.data["id"]).status, "pending")
+        # approve 3 of the 5 days (Tue-Thu)
+        ok = approver.post(url, {"approved_start": str(start + timedelta(days=1)), "approved_days": 3, "remarks": "3 days only"},
+                           format="json")
+        self.assertEqual(ok.status_code, 200, ok.content)
+        self.assertEqual(ok.data["days"], 3)
+        leave = LeaveRequest.objects.get(pk=r.data["id"])
+        self.assertEqual((leave.status, leave.approved_start_date, leave.approved_end_date),
+                         ("approved", start + timedelta(days=1), start + timedelta(days=3)))
+        self.assertTrue(leave.is_partial)
+        self.assertEqual(leave.requested_days, 5)
+        marked = set(StudentAttendance.objects.filter(student__user=student, remarks=f"Leave #{leave.id}").values_list("date", flat=True))
+        self.assertFalse({start, end} & marked)
+        self.assertTrue(marked and marked <= {start + timedelta(days=i) for i in (1, 2, 3)})
+        self.assertTrue(Notification.objects.filter(user=student, title__startswith="Leave partly approved: 3 of 5").exists())
+        row = self.client_for("parent1").get(f"/api/leave-requests/{leave.id}/").data
+        self.assertEqual((row["days"], row["requested_days"], row["is_partial"]), (3, 5, True))
+
+    def test_leave_quota_limits_requests_and_approvals(self):
+        from leaves.models import LeaveRequest, LeaveType
+        lt = LeaveType.objects.get(code="SL")
+        student = User.objects.get(username="student1")
+        LeaveRequest.objects.filter(user=student, leave_type=lt).delete()
+        lt.days_per_year = 3
+        lt.save()
+        parent, approver = self.client_for("parent1"), self.client_for("qari.yusuf")
+        start = timezone.localdate() + timedelta(days=60)
+
+        def apply_for(first, days):
+            return parent.post("/api/leave-requests/", {
+                "user": student.id, "leave_type": lt.id, "start_date": str(start + timedelta(days=first)),
+                "end_date": str(start + timedelta(days=first + days - 1)), "reason": "Family"}, format="json")
+
+        r = apply_for(0, 4)                       # 4 days asked, only 3 left
+        self.assertEqual(r.status_code, 400, r.content)
+        self.assertIn("only 3 days", str(r.content))
+        first = apply_for(0, 2)                   # 2 of 3 -> fine
+        self.assertEqual(first.status_code, 201, first.content)
+        r = apply_for(10, 2)                      # the pending 2 days hold the quota: only 1 left
+        self.assertEqual(r.status_code, 400, r.content)
+        self.assertEqual(apply_for(10, 1).status_code, 201)
+        bal = {t["id"]: t for t in parent.get("/api/leaves/balance/", {"user": student.id}).data["types"]}[lt.id]
+        self.assertEqual((bal["used"], bal["pending"], bal["available"]), (0, 3, 0))
+        # quota lowered after the requests were made: approval cannot go beyond it
+        lt.days_per_year = 1
+        lt.save()
+        r = approver.post(f"/api/leave-requests/{first.data['id']}/approve/", {}, format="json")
+        self.assertEqual(r.status_code, 400, r.content)
+        self.assertEqual(LeaveRequest.objects.get(pk=first.data["id"]).status, "pending")
+        r = approver.post(f"/api/leave-requests/{first.data['id']}/approve/", {"approved_days": 1}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)   # approving part of it fits
+
     def test_fee_collection_and_parent_proof(self):
         from finance.models import Invoice
         inv = Invoice.objects.filter(status="unpaid", total__gt=0, student__guardian__user__username="parent1").first() \

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { localize, useSite } from '../context/SiteContext';
 import api, { errorMessage } from '../services/api';
 
 /**
@@ -25,7 +26,10 @@ export function useFetch(url, params, { keepPrevious = true } = {}) {
 
   useEffect(() => { load(); }, [load]);
 
-  return { ...state, reload: load, setData: (fn) => setState((s) => ({ ...s, data: typeof fn === 'function' ? fn(s.data) : fn })) };
+  const { lang } = useSite() || { lang: 'en' };
+  const data = useMemo(() => localize(state.data, lang), [state.data, lang]);
+
+  return { ...state, data, reload: load, setData: (fn) => setState((s) => ({ ...s, data: typeof fn === 'function' ? fn(s.data) : fn })) };
 }
 
 export function useDebounce(value, delay = 400) {

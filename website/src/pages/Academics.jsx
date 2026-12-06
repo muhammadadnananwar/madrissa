@@ -43,8 +43,8 @@ export default function Academics() {
 
   return (
     <>
-      <Seo title="Programs & Courses" description="Hifz-ul-Quran, Tajweed & Qirat, Dars-e-Nizami, Takhassus fil Fiqh al-Hanafi and online short courses at Jamia Muhammadia Saifia." />
-      <PageHero title="Programs & Courses" subtitle="Quran, Dars-e-Nizami and Takhassus on campus — plus online Dars-e-Nizami, Quran with Tajweed and short courses for men and women." crumbs={[{ label: t('academics') }]} />
+      <Seo title={t('Programs & Courses')} description={t('Hifz-ul-Quran, Tajweed & Qirat, Dars-e-Nizami, Takhassus fil Fiqh al-Hanafi and online short courses at Jamia Muhammadia Saifia.')} />
+      <PageHero title={t('Programs & Courses')} subtitle={t('Quran, Dars-e-Nizami and Takhassus on campus — plus online Dars-e-Nizami, Quran with Tajweed and short courses for men and women.')} crumbs={[{ label: t('academics') }]} />
 
       <section className="section bg-surface pt-12">
         <div className="container-x">
@@ -54,17 +54,17 @@ export default function Academics() {
             </div>
             <div className="relative lg:col-span-2">
               <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} className="input ps-11" placeholder="Search programs by name or code…" aria-label="Search programs" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} className="input ps-11" placeholder={t('Search programs by name or code…')} aria-label={t('Search programs')} />
             </div>
-            <select value={department} onChange={(e) => update({ department: e.target.value })} className="input" aria-label="Filter by department">
-              <option value="">All departments</option>
-              {(departments || []).map((d) => <option key={d._id} value={d._id}>{d.name}{d.nameUr ? ` — ${d.nameUr}` : ''}</option>)}
+            <select value={department} onChange={(e) => update({ department: e.target.value })} className="input" aria-label={t('Filter by department')}>
+              <option value="">{t('All departments')}</option>
+              {(departments || []).map((d) => <option key={d._id} value={d._id}>{d.name}</option>)}
             </select>
           </Reveal>
 
           <div className="mt-10">
             <AsyncBlock loading={loading} error={error} onRetry={reload} empty={!data?.length}
-              emptyProps={{ title: 'No programs found', description: 'Try a different level, department or search term.' }}>
+              emptyProps={{ title: t('No programs found'), description: t('Try a different level, department or search term.') }}>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {data?.map((p, i) => <Reveal key={p._id} delay={(i % 3) * 0.05}><ProgramCard program={p} /></Reveal>)}
               </div>
@@ -82,8 +82,8 @@ export default function Academics() {
             ['Departments', 'Explore our academic departments and faculty.', '/departments'],
           ].map(([title, text, to]) => (
             <Link key={to} to={to} className="card card-hover p-7">
-              <h3 className="font-sans text-lg font-semibold text-primary-900">{title}</h3>
-              <p className="mt-2 text-sm text-slate-600">{text}</p>
+              <h3 className="font-sans text-lg font-semibold text-primary-900">{t(title)}</h3>
+              <p className="mt-2 text-sm text-slate-600">{t(text)}</p>
             </Link>
           ))}
         </div>

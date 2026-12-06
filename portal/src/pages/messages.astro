@@ -3,7 +3,7 @@ import Portal from "../layouts/Portal.astro";
 ---
 <Portal title="Messages">
   <div class="page-head"><div><h1>Messages</h1><p>Private messages between parents, students and staff.</p></div><button id="new" class="btn primary">New message</button></div>
-  <div class="grid" style="grid-template-columns:minmax(260px,360px) 1fr">
+  <div class="grid mail">
     <div class="card flush">
       <div class="toolbar"><select id="box" style="width:auto"><option value="inbox">Inbox</option><option value="sent">Sent</option></select></div>
       <div id="list"></div>

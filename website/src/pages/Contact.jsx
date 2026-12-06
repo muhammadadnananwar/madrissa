@@ -52,8 +52,8 @@ export default function Contact() {
 
   const items = [
     [MapPin, t('Address'), [c.address, c.city && !String(c.address || '').includes(c.city) ? c.city : ''].filter(Boolean).join(', ')],
-    [Phone, t('Phone'), c.phones?.join(' · ')],
-    [Mail, t('Email'), c.emails?.join(' · ')],
+    [Phone, t('Phone'), c.phones?.length ? c.phones.map((p) => <span key={p} dir="ltr" className="me-3 inline-block">{p}</span>) : null],
+    [Mail, t('Email'), c.emails?.length ? c.emails.map((e) => <span key={e} dir="ltr" className="me-3 inline-block break-all">{e}</span>) : null],
     [Clock, t('Office hours'), c.officeHours],
   ].filter(([, , v]) => v);
 

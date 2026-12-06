@@ -234,7 +234,7 @@ export function Tabs({ tabs, value, onChange, className = '' }) {
     <div className={`scrollbar-thin flex gap-2 overflow-x-auto pb-1 ${className}`} role="tablist">
       {tabs.map((t) => (
         <button key={t.value} type="button" role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
-          className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${value === t.value ? 'bg-primary-700 text-white shadow-soft' : 'bg-white text-primary-700 ring-1 ring-primary-100 hover:bg-primary-50'}`}>
+          className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${value === t.value ? 'bg-primary-700 text-white shadow-soft' : 'bg-white text-primary-700 ring-1 ring-primary-100 hover:bg-primary-50'}`}>
           {t.label}
         </button>
       ))}

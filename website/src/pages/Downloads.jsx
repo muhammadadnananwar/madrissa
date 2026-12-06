@@ -35,9 +35,9 @@ export function DownloadList({ initialCategory = '' }) {
               <span className="flex h-14 w-12 shrink-0 items-center justify-center rounded-lg bg-red-50 text-xs font-bold text-red-600">PDF</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-primary-900">{d.title}</p>
-                <p className="truncate text-xs text-slate-500">{titleCase(d.category)} · {formatDate(d.createdAt)}{d.description ? ` · ${d.description}` : ''}</p>
+                <p className="truncate text-xs text-slate-500">{t(titleCase(d.category))} · {formatDate(d.createdAt)}{d.description ? ` · ${d.description}` : ''}</p>
               </div>
-              <a href={`${API_URL}/public/documents/${d._id}/download`} target="_blank" rel="noopener noreferrer" className="btn-primary btn-sm shrink-0" aria-label={`Download ${d.title}`}>
+              <a href={`${API_URL}/public/documents/${d._id}/download`} target="_blank" rel="noopener noreferrer" className="btn-primary btn-sm shrink-0" aria-label={`${t('Download')} ${d.title}`}>
                 <Download className="h-4 w-4" /><span className="hidden sm:inline">{t('Download')}</span>
               </a>
             </div>

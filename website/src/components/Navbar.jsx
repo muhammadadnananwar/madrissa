@@ -41,8 +41,8 @@ function TopBar({ onSearch }) {
     <div className="hidden bg-primary-950 text-xs text-primary-100 lg:block">
       <div className="container-x flex h-10 items-center justify-between">
         <div className="flex items-center gap-5">
-          {phone && <a href={`tel:${phone.replace(/\s/g, '')}`} className="flex items-center gap-1.5 hover:text-gold-300"><Phone className="h-3.5 w-3.5" />{phone}</a>}
-          {email && <a href={`mailto:${email}`} className="flex items-center gap-1.5 hover:text-gold-300"><Mail className="h-3.5 w-3.5" />{email}</a>}
+          {phone && <a href={`tel:${phone.replace(/\s/g, '')}`} className="flex items-center gap-1.5 hover:text-gold-300"><Phone className="h-3.5 w-3.5" /><span dir="ltr">{phone}</span></a>}
+          {email && <a href={`mailto:${email}`} className="flex items-center gap-1.5 hover:text-gold-300"><Mail className="h-3.5 w-3.5" /><span dir="ltr">{email}</span></a>}
           {!phone && !email && <span className="text-primary-300">{settings?.tagline}</span>}
         </div>
         <div className="flex items-center gap-5">

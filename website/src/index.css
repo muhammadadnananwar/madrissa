@@ -9,6 +9,12 @@
   html[lang='ur'] body { @apply font-urdu; line-height: 2.1; }
   html[lang='ur'] h1, html[lang='ur'] h2, html[lang='ur'] h3, html[lang='ur'] h4 { @apply font-urdu; line-height: 1.9; }
   ::selection { @apply bg-gold-300 text-primary-900; }
+  /* Responsive safety net: grid/flex children may shrink below their content (long words, nowrap tabs, truncated text),
+     media never exceeds its box, and the page never scrolls sideways on phones. */
+  .grid > * { min-width: 0; }
+  img, svg, video, iframe { max-width: 100%; }
+  html, body { overflow-x: clip; }
+  .prose-ums, p, h1, h2, h3, li, dd { overflow-wrap: anywhere; }
   :focus-visible { @apply outline-none ring-2 ring-gold-400 ring-offset-2; }
 }
 

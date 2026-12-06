@@ -63,7 +63,7 @@ async function renderNav(user: User) {
 function renderUser(user: User) {
   const chip = $("#user-chip");
   const menu = h("div", { class: "menu hidden" },
-    h("div", { class: "small muted", style: { padding: ".4rem .7rem" } }, user.role_display),
+    h("div", { class: "small", style: { padding: ".4rem .7rem" } }, h("div", { style: { fontWeight: 600 } }, user.full_name), h("div", { class: "muted" }, user.role_display)),
     h("a", { href: "/profile" }, "My profile & password"),
     h("a", { href: `/person/${user.id}` }, "My full record"),
     h("a", { href: "/notifications" }, "Notifications"),

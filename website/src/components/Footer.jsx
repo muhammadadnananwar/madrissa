@@ -13,7 +13,7 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   const cols = [
-    { title: t('quickLinks'), links: [['About the Jamia', '/about'], ['Programs & Courses', '/academics'], ['Online Courses', '/academics?mode=online'], ['Departments', '/departments'], ['Asatiza (Faculty)', '/faculty']] },
+    { title: t('quickLinks'), links: [['About the Jamia', '/about'], ['Programs & Courses', '/academics'], ['Online Courses', '/academics?mode=online'], ['Departments', '/departments'], ['Our Campuses', '/campuses'], ['Asatiza (Faculty)', '/faculty']] },
     { title: t('admissions'), links: [['Admission Information', '/admissions'], ['Apply Online', '/admissions/apply'], ['Track Application', '/admissions/track'], ['Rules & Regulations', '/pages/rules-and-regulations'], ['Download Center', '/downloads']] },
     { title: 'Resources', links: [['News', '/news'], ['Events', '/events'], ['Academic Calendar', '/news-events?tab=calendar'], ['Student Portal', `${PORTAL_URL}/login`], ['Staff Login', `${PORTAL_URL}/login`]] },
   ];

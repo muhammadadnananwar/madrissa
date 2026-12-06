@@ -10,6 +10,7 @@ import json
 import math
 import re
 import secrets
+from urllib.parse import quote_plus
 from datetime import datetime, time
 
 from django.db import transaction
@@ -277,9 +278,36 @@ def documents_qs():
 # ------------------------------------------------------------------------------------------------- views
 
 
-def campuses_out():
+def public_branches():
     from core.models import Branch
-    return [{"id": b.id, "name": b.name, "city": b.city} for b in Branch.objects.filter(is_active=True)]
+    return Branch.objects.filter(is_active=True, show_on_website=True).order_by("website_order", "name")
+
+
+def campuses_out():
+    return [{"id": b.id, "name": b.name, "city": b.city, "campusFor": b.campus_for} for b in public_branches()]
+
+
+def branch_out(request, b):
+    """A campus for the website. Map: exact pin when coordinates are set, else the address."""
+    pin = f"{float(b.latitude)},{float(b.longitude)}" if b.latitude is not None and b.longitude is not None else ""
+    where = b.address or b.area
+    city = b.city if b.city and b.city.lower() not in where.lower() else ""
+    place = pin or ", ".join(x for x in (b.name, where, city) if x)
+    q = quote_plus(place)
+    return {
+        "id": b.id, "name": b.name, "code": b.code, "campusFor": b.campus_for, "campusForLabel": b.get_campus_for_display(),
+        "description": b.description, "photo": media(request, b.photo), "area": b.area, "address": b.address,
+        "city": b.city, "phone": b.phone, "email": b.email, "officeHours": b.office_hours,
+        "latitude": float(b.latitude) if b.latitude is not None else None,
+        "longitude": float(b.longitude) if b.longitude is not None else None,
+        "mapEmbedUrl": f"https://www.google.com/maps?q={q}&z={16 if pin else 14}&output=embed",
+        "directionsUrl": b.map_link or f"https://www.google.com/maps/dir/?api=1&destination={q}",
+    }
+
+
+class BranchListView(Public):
+    def get(self, request):
+        return ok([branch_out(request, b) for b in public_branches()])
 
 
 class SettingsView(Public):

@@ -126,7 +126,7 @@ export default function ApplyOnline() {
     classLevel: '',
     residence: 'boarding',
     shift: 'morning',
-    campus: '',
+    campus: params.get('campus') || '',
     declarationAccepted: false,
     rulesAccepted: false,
   });
@@ -289,7 +289,9 @@ export default function ApplyOnline() {
                         <Select label="Second choice (optional)" value={form.secondChoice} onChange={set('secondChoice')} placeholder="None" options={programOptions.filter((o) => o.value !== form.program)} />
                         {settings?.campuses?.length > 1 && (
                           <Select label="Campus (کیمپس)" value={form.campus} onChange={set('campus')} placeholder="Select a campus"
-                            options={settings.campuses.map((c) => ({ value: String(c.id), label: c.city ? `${c.name} — ${c.city}` : c.name }))} />
+                            options={settings.campuses
+                              .filter((c) => !form.personal.gender || !c.campusFor || c.campusFor === 'both' || c.campusFor === form.personal.gender)
+                              .map((c) => ({ value: String(c.id), label: c.city ? `${c.name} — ${c.city}` : c.name }))} />
                         )}
                         <Select label="Residence (رہائش)" required value={form.residence} onChange={set('residence')}
                           options={[{ value: 'boarding', label: 'Dar-ul-Iqama — boarding (دارالاقامہ)' }, { value: 'day_scholar', label: 'Day scholar (خارج دارالاقامہ)' }]} />

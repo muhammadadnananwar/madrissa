@@ -12,6 +12,7 @@ import TrackApplication from './pages/TrackApplication';
 import { MeritListDetail, MeritListIndex } from './pages/MeritLists';
 import { DepartmentDetail, DepartmentList } from './pages/Departments';
 import CampusLife from './pages/CampusLife';
+import Campuses from './pages/Campuses';
 import { EventDetail, EventsList, NewsDetail, NewsEventsHub, NewsList } from './pages/NewsEvents';
 import Downloads from './pages/Downloads';
 import { FacultyDirectory, FacultyProfile } from './pages/Faculty';
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="departments" element={<DepartmentList />} />
           <Route path="departments/:slug" element={<DepartmentDetail />} />
           <Route path="campus-life" element={<CampusLife />} />
+          <Route path="campuses" element={<Campuses />} />
           <Route path="news-events" element={<NewsEventsHub />} />
           <Route path="news" element={<NewsList />} />
           <Route path="news/:slug" element={<NewsDetail />} />

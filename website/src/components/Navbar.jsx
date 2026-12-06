@@ -11,7 +11,7 @@ import { PORTAL_URL } from '../services/api';
 export const NAV = [
   { key: 'home', to: '/' },
   { key: 'about', to: '/about', children: [
-    { label: 'About the Jamia', to: '/about' }, { label: 'Islah-e-Batin', to: '/departments/department-of-islah-e-batin-spiritual-reformation' }, { label: 'Leadership', to: '/about#leadership' }, { label: 'Rules & Regulations', to: '/pages/rules-and-regulations' },
+    { label: 'About the Jamia', to: '/about' }, { label: 'Islah-e-Batin', to: '/departments/department-of-islah-e-batin-spiritual-reformation' }, { label: 'Leadership', to: '/about#leadership' }, { label: 'Our Campuses', to: '/campuses' }, { label: 'Rules & Regulations', to: '/pages/rules-and-regulations' },
   ] },
   { key: 'academics', to: '/academics', children: [
     { label: 'All Programs & Courses', to: '/academics' }, { label: 'Hifz & Tajweed (Quran)', to: '/academics?level=quran' }, { label: 'Dars-e-Nizami', to: '/academics?level=dars_nizami' },

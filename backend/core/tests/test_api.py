@@ -210,7 +210,7 @@ class WorkflowTests(DemoDataTestCase):
         from exams.models import Exam
         from academics.models import Section
         exam = Exam.objects.get(name="First Quarterly Exam")
-        sec = Section.objects.get(class_level__name="Darja Oola")
+        sec = Section.objects.get(class_level__name="Darja Oola", branch__code="MAIN")
         r = self.client_for("exams").get(f"/api/exams/result/?exam={exam.id}&section={sec.id}")
         self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(all(row["position"] or row["result"] == "Fail" for row in r.data["rows"]))
@@ -296,7 +296,7 @@ class PublicApiTests(DemoDataTestCase):
 class QuranProgramTests(DemoDataTestCase):
     def setUp(self):
         from academics.models import Section
-        self.section = Section.objects.get(class_level__name="Nazra Class")
+        self.section = Section.objects.get(class_level__name="Nazra Class", branch__code="MAIN")
         self.student = self.section.students.first()
         self.teacher = self.client_for(self.section.class_teacher.username)
 

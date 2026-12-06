@@ -29,7 +29,8 @@ class BranchScopeTests(DemoDataTestCase):
         return ids(r)
 
     # --------------------------------------------------------------- branches
-    def test_demo_has_two_branches(self):
+    def test_demo_has_five_branches(self):
+        self.assertEqual(Branch.objects.count(), 5)
         self.assertEqual(len(self.bnt_students), 8)
         self.assertTrue(self.main_male and self.main_female)
 
@@ -115,7 +116,7 @@ class BranchScopeTests(DemoDataTestCase):
     def test_me_payload(self):
         me = self.client_for("admin").get("/api/auth/me/").data
         self.assertTrue(me["is_super_admin"])
-        self.assertEqual({b["code"] for b in me["branches"]}, {"MAIN", "BNT"})
+        self.assertEqual({b["code"] for b in me["branches"]}, {"MAIN", "BNT", "GLB", "FSD", "SKP"})
         me = self.client_for("principal.bnt").get("/api/auth/me/").data
         self.assertEqual(me["branch"]["code"], "BNT")
         self.assertNotIn("branches", me)
@@ -188,3 +189,14 @@ class BranchScopeTests(DemoDataTestCase):
         r = self.client_for("principal").post("/api/people/promote/", {"student_ids": [boy], "to_section": bnt_section.id},
                                               format="json")
         self.assertIn(r.status_code, (400, 404), r.content)
+
+    def test_public_campuses_page(self):
+        Branch.objects.filter(code="BNT").update(latitude="31.600000", longitude="74.300000", map_link="")
+        Branch.objects.create(name="Hidden Campus", code="HID", show_on_website=False)
+        r = self.client.get("/api/site/public/branches")
+        self.assertEqual(r.status_code, 200)
+        rows = {b["code"]: b for b in r.json()["data"]}
+        self.assertEqual(set(rows), {"MAIN", "BNT", "GLB", "FSD", "SKP"})  # hidden campuses are not listed
+        self.assertIn("31.6,74.3", rows["BNT"]["mapEmbedUrl"].replace("%2C", ","))
+        self.assertTrue(rows["BNT"]["directionsUrl"].startswith("https://www.google.com/maps/dir/"))
+        self.assertEqual(rows["BNT"]["campusFor"], "female")

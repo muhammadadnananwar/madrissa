@@ -16,15 +16,33 @@ class TimeStamped(models.Model):
 
 class Branch(TimeStamped):
     """A campus of the institution. Only the super admin manages branches."""
+
+    class CampusFor(models.TextChoices):
+        BOTH = "both", "Baneen & Banaat (boys & girls)"
+        MALE = "male", "Baneen (boys / men)"
+        FEMALE = "female", "Banaat (girls / women)"
+
     name = models.CharField(max_length=120, unique=True)
     code = models.CharField(max_length=20, unique=True, help_text="Short code, e.g. RRS or LHR-2")
+    campus_for = models.CharField("Campus for", max_length=10, choices=CampusFor.choices, default=CampusFor.BOTH)
+    description = models.TextField(blank=True, help_text="Shown on the public website's Campuses page")
+    photo = models.ImageField(upload_to="branches/", null=True, blank=True, help_text="Campus picture for the website")
+    area = models.CharField("Location / area", max_length=120, blank=True, help_text="e.g. Shadbagh, Ravi Rayyan Sharif")
     address = models.TextField(blank=True)
     city = models.CharField(max_length=80, blank=True)
     phone = models.CharField(max_length=30, blank=True)
     email = models.EmailField(blank=True)
+    office_hours = models.CharField(max_length=120, blank=True, help_text="e.g. Sat–Thu, 8:00 am – 2:00 pm")
+    map_link = models.URLField("Google Maps link", max_length=500, blank=True,
+                               help_text="Share link from Google Maps (Share → Copy link), used for “Get directions”")
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True,
+                                   help_text="Map pin (optional): right-click the place in Google Maps and copy the numbers")
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     head = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                              help_text="Principal / in-charge of this branch")
     is_active = models.BooleanField(default=True)
+    show_on_website = models.BooleanField(default=True, help_text="List this campus on the public website")
+    website_order = models.PositiveSmallIntegerField(default=0, help_text="Order on the website (smallest first)")
 
     class Meta:
         ordering = ["name"]

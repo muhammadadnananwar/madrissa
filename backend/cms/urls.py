@@ -45,4 +45,5 @@ site_urlpatterns = [
     p("contact", api.ContactView),
     p("admissions/track", api.AdmissionTrackView),
     p("admissions", api.AdmissionSubmitView),
+    p("branches", api.BranchListView),
 ]

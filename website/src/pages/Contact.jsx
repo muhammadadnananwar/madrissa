@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { CheckCircle2, Clock, Mail, MapPin, MessageCircle, Phone, Send } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Building2, CheckCircle2, ChevronRight, Clock, Mail, MapPin, MessageCircle, Phone, Send } from 'lucide-react';
 import Seo from '../components/Seo';
 import { PageHero } from '../components/common';
 import { SOCIAL_ICONS } from '../components/Footer';
@@ -69,6 +70,14 @@ export default function Contact() {
                 <div><p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{label}</p><p className="mt-1 font-medium text-primary-900">{value}</p></div>
               </div>
             ))}
+            {settings?.campuses?.length > 1 && (
+              <Link to="/campuses" className="card flex items-center gap-4 p-6 transition hover:shadow-lift">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold-400 text-primary-950"><Building2 className="h-5 w-5" /></span>
+                <span className="flex-1"><span className="block font-semibold text-primary-900">{t('campuses')}</span>
+                  <span className="text-sm text-slate-500">{settings.campuses.map((x) => x.name).join(' · ')} — addresses &amp; directions</span></span>
+                <ChevronRight className="h-5 w-5 text-gold-500 rtl:rotate-180" />
+              </Link>
+            )}
             {whatsapp && (
               <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="card flex items-center gap-4 p-6 transition hover:shadow-lift">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#25D366] text-white"><MessageCircle className="h-5 w-5" /></span>

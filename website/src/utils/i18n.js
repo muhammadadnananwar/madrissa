@@ -5,7 +5,7 @@
 export const translations = {
   en: {
     home: 'Home', about: 'About', academics: 'Academics', admissions: 'Admissions', departments: 'Departments',
-    campusLife: 'Campus Life', newsEvents: 'News & Events', faculty: 'Faculty', contact: 'Contact',
+    campusLife: 'Campus Life', campuses: 'Our Campuses', newsEvents: 'News & Events', faculty: 'Faculty', contact: 'Contact',
     applyNow: 'Apply Now', explorePrograms: 'Explore Programs', studentPortal: 'Student Portal', staffLogin: 'Staff Login',
     search: 'Search', searchPlaceholder: 'Search programs, departments, news, faculty…', readMore: 'Read more', viewAll: 'View all',
     learnMore: 'Learn more', downloads: 'Download Center', trackApplication: 'Track Application', meritLists: 'Merit Lists',
@@ -23,7 +23,7 @@ export const translations = {
   },
   ur: {
     home: 'ہوم', about: 'تعارف', academics: 'تعلیمی پروگرام', admissions: 'داخلے', departments: 'شعبہ جات',
-    campusLife: 'کیمپس لائف', newsEvents: 'خبریں و تقریبات', faculty: 'اساتذہ', contact: 'رابطہ',
+    campusLife: 'کیمپس لائف', campuses: 'ہمارے کیمپس', newsEvents: 'خبریں و تقریبات', faculty: 'اساتذہ', contact: 'رابطہ',
     applyNow: 'ابھی اپلائی کریں', explorePrograms: 'پروگرام دیکھیں', studentPortal: 'اسٹوڈنٹ پورٹل', staffLogin: 'اسٹاف لاگ اِن',
     search: 'تلاش', searchPlaceholder: 'پروگرام، شعبہ جات، خبریں، اساتذہ تلاش کریں…', readMore: 'مزید پڑھیں', viewAll: 'سب دیکھیں',
     learnMore: 'مزید جانیں', downloads: 'ڈاؤن لوڈ سینٹر', trackApplication: 'درخواست کی صورتحال', meritLists: 'میرٹ لسٹیں',

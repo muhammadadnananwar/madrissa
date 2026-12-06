@@ -14,4 +14,5 @@ urlpatterns = [
     path("options/<slug:key>/", views.OptionsView.as_view()),
     path("search/", views.SearchView.as_view()),
     path("dashboard/", views.DashboardView.as_view()),
+    path("institution/", views.InstitutionView.as_view()),
 ]

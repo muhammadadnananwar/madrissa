@@ -7,8 +7,8 @@ import Print from "../../layouts/Print.astro";
     import { requireUser } from "../../lib/guard";
     import { clear, h, initials, param } from "../../lib/ui";
     requireUser().then(async () => {
-      const [d, site] = await Promise.all([get(`people/profile/${param("user")}/`), get("site-settings/")]);
-      const s = site.results?.[0] || {};
+      const [d, site] = await Promise.all([get(`people/profile/${param("user")}/`), get("institution/")]);
+      const s = site || {};
       const u = d.user, st = d.student, emp = d.employee;
       const blood = st?.blood_group || "";
       clear(document.getElementById("doc")!, h("div", { class: "id-card" },

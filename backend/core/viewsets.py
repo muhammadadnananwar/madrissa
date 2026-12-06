@@ -20,6 +20,9 @@ from .permissions import RolePermission
 from .roles import ALL, R, has_role, is_admin, is_super_admin
 from .serializers import AUTO_USER_FIELDS
 
+# Whole menu sections that only the super admin may see / open / change (menu, metadata and API).
+SUPER_ONLY_GROUPS = {"Website", "Website CMS", "Administration"}
+
 REGISTRY = {}    # resource_key -> viewset class (filled automatically)
 MODEL_KEYS = {}  # model -> resource_key
 
@@ -79,6 +82,8 @@ class BaseModelViewSet(viewsets.ModelViewSet):
             cls.ordering = list(model._meta.ordering or ["-pk"])
         if cls.read_only:
             cls.http_method_names = ["get", "head", "options"]
+        if cls.group in SUPER_ONLY_GROUPS:
+            cls.super_only = True
         REGISTRY[cls.resource_key] = cls
         MODEL_KEYS.setdefault(model, cls.resource_key)
 

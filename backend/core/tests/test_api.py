@@ -610,7 +610,7 @@ class CalendarTests(DemoDataTestCase):
     def test_permissions_and_items_per_role(self):
         today = timezone.localdate()
         params = {"start": (today - timedelta(days=40)).isoformat(), "end": (today + timedelta(days=40)).isoformat()}
-        expected = {"admin": (True, True, True), "coordinator": (True, True, False), "media": (True, False, True),
+        expected = {"admin": (True, True, True), "coordinator": (True, True, False), "media": (True, False, False),  # website content is super admin only
                     "student1": (False, False, False), "parent1": (False, False, False)}
         for username, (event, holiday, web) in expected.items():
             r = self.client_for(username).get(self.URL, params)

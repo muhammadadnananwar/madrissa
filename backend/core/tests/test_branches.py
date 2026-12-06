@@ -38,12 +38,10 @@ class BranchScopeTests(DemoDataTestCase):
         self.assertEqual(self.list_ids("principal.bnt", "/api/students/"), self.bnt_students)
         main_seen = self.list_ids("principal", "/api/students/")
         self.assertFalse(main_seen & self.bnt_students)
-        super_admins = set(User._base_manager.filter(role="super_admin").values_list("id", flat=True))
-        for key in ("sections", "employees", "invoices", "users", "rooms", "guardians"):
+        for key in ("sections", "employees", "invoices", "rooms", "guardians"):
             other = self.list_ids("principal.bnt", f"/api/{key}/")
             mine = self.list_ids("principal", f"/api/{key}/")
-            shared = super_admins if key == "users" else set()  # super admin accounts are visible to everyone
-            self.assertFalse((other & mine) - shared, key)
+            self.assertFalse(other & mine, key)
 
     def test_other_branch_record_is_404(self):
         st = next(iter(self.bnt_students))
@@ -132,7 +130,9 @@ class BranchScopeTests(DemoDataTestCase):
         self.assertEqual(male_admin, self.main_male)
         female_admin = self.list_ids("nazima", "/api/students/")
         self.assertEqual(female_admin, self.main_female)
-        users = User._base_manager.filter(id__in=[u for u in self.list_ids("principal", "/api/users/")])
+        r = self.client_for("principal").get("/api/employees/", {"page_size": 500})
+        users = User._base_manager.filter(id__in=[row["user"] for row in r.data["results"]])
+        self.assertTrue(users.exists())
         self.assertFalse(users.filter(gender="female").exists())
 
     def test_gender_scope_on_related_modules(self):
@@ -153,7 +153,7 @@ class BranchScopeTests(DemoDataTestCase):
     def test_only_super_admin_grants_view_all_genders(self):
         teacher = User.objects.get(username="ustadha.maryam")
         r = self.client_for("nazima").patch(f"/api/users/{teacher.id}/", {"can_view_all_genders": True}, format="json")
-        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.status_code, 403, r.content)  # user accounts are super admin only
         teacher.refresh_from_db()
         self.assertFalse(teacher.can_view_all_genders)
         self.client_for("admin").patch(f"/api/users/{teacher.id}/", {"can_view_all_genders": True}, format="json")
@@ -200,3 +200,21 @@ class BranchScopeTests(DemoDataTestCase):
         self.assertIn("31.6,74.3", rows["BNT"]["mapEmbedUrl"].replace("%2C", ","))
         self.assertTrue(rows["BNT"]["directionsUrl"].startswith("https://www.google.com/maps/dir/"))
         self.assertEqual(rows["BNT"]["campusFor"], "female")
+
+    def test_website_and_administration_are_super_admin_only(self):
+        from core.viewsets import REGISTRY, SUPER_ONLY_GROUPS
+        keys = [k for k, vs in REGISTRY.items() if vs.group in SUPER_ONLY_GROUPS]
+        self.assertIn("users", keys)
+        self.assertIn("web-news", keys)
+        for username in ("principal", "media", "hr", "principal.bnt"):
+            c = self.client_for(username)
+            menu = {g["group"] for g in c.get("/api/meta/").data["groups"]}
+            self.assertFalse(menu & SUPER_ONLY_GROUPS, username)
+            for key in keys:
+                self.assertEqual(c.get(f"/api/{key}/").status_code, 403, f"{username} {key}")
+                self.assertEqual(c.get(f"/api/meta/{key}/").status_code, 403, f"{username} meta {key}")
+            self.assertEqual(c.post("/api/web-news/", {"title": "x", "content": "y"}, format="json").status_code, 403)
+            self.assertEqual(c.get("/api/institution/").status_code, 200)
+        admin = self.client_for("admin")
+        for key in keys:
+            self.assertEqual(admin.get(f"/api/{key}/").status_code, 200, key)

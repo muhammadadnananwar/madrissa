@@ -106,6 +106,15 @@ class SearchView(APIView):
                           or getattr(getattr(u, "employee_profile", None), "designation", "")} for u in qs[:20]])
 
 
+class InstitutionView(APIView):
+    """Name / address for printouts (ID cards). Everything else in Institution Settings is super admin only."""
+
+    def get(self, request):
+        from website.models import SiteSettings
+        site = SiteSettings.get()
+        return Response({"name": site.name, "name_arabic": site.name_arabic, "address": site.address, "phone": site.phone})
+
+
 class DashboardView(APIView):
     def get(self, request):
         from .dashboard import build_dashboard

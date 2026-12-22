@@ -5,7 +5,7 @@ from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from .roles import (ACADEMIC, ADMINS, ADMISSION, EXAM, FINANCE, FRONT_DESK, HOSTEL, HR, IFTA, INVENTORY, LIBRARY, R,
-                    TRANSPORT, WEBSITE, has_role)
+                    WEBSITE, has_role)
 
 
 def card(label, value, icon="chart", link=None, tone="default"):
@@ -153,14 +153,6 @@ def build_dashboard(request):
         cards += [card("Boarders", HostelAllocation.objects.filter(is_active=True).count(), "bed", "/m/hostel-allocations"),
                   card("Out on gate pass", GatePass.objects.filter(status="out").count(), "exit", "/m/gate-passes"),
                   card("Pass requests", GatePass.objects.filter(status="requested").count(), "inbox", "/m/gate-passes", "warn")]
-
-    if has_role(user, TRANSPORT) and user.role == R.TRANSPORT_MANAGER:
-        from transport.models import TransportAssignment, Vehicle
-        soon = today + timedelta(days=30)
-        cards += [card("Vehicles", Vehicle.objects.filter(is_active=True).count(), "bus", "/m/vehicles"),
-                  card("Transport users", TransportAssignment.objects.filter(is_active=True).count(), "users", "/m/transport-assignments"),
-                  card("Documents expiring (30d)", Vehicle.objects.filter(Q(insurance_expiry__lte=soon) | Q(fitness_expiry__lte=soon)).count(),
-                       "alert", "/m/vehicles", "warn")]
 
     if has_role(user, INVENTORY) and user.role == R.STORE_KEEPER:
         from django.db.models import F

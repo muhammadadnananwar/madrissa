@@ -23,6 +23,17 @@ from .serializers import AUTO_USER_FIELDS
 # Whole menu sections that only the super admin may see / open / change (menu, metadata and API).
 SUPER_ONLY_GROUPS = {"Website", "Website CMS", "Administration"}
 
+# Modules removed from the portal (no menu entry, no screen). Models / data / API are kept because other
+# modules still depend on them (teacher scoping, invoice generation...). Remove a key here to bring it back.
+REMOVED_RESOURCES = {
+    "homework",                                                   # Homework / diary
+    "teacher-assignments",                                        # Teacher assignments
+    "mess-menu", "roll-calls",                                    # Hostel: only rooms & gate passes stay
+    "vehicles", "routes", "route-stops", "transport-assignments",  # Transport
+    "qualifications", "employment-history", "documents",          # Personal records
+    "disciplinary", "medical", "achievements",
+}
+
 REGISTRY = {}    # resource_key -> viewset class (filled automatically)
 MODEL_KEYS = {}  # model -> resource_key
 
@@ -84,6 +95,8 @@ class BaseModelViewSet(viewsets.ModelViewSet):
             cls.http_method_names = ["get", "head", "options"]
         if cls.group in SUPER_ONLY_GROUPS:
             cls.super_only = True
+        if cls.resource_key in REMOVED_RESOURCES:
+            cls.menu = False
         REGISTRY[cls.resource_key] = cls
         MODEL_KEYS.setdefault(model, cls.resource_key)
 

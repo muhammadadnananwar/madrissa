@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from .metadata import describe_viewset
 from .roles import ACADEMIC, ADMINS, FINANCE, HOSTEL, HR, LIBRARY, R, STUDENT_VIEWERS, Role, has_role, is_admin
 from .serializers import BranchSerializer
-from .viewsets import REGISTRY, BaseModelViewSet
+from .viewsets import REGISTRY, REMOVED_RESOURCES, BaseModelViewSet
 
 # Menu groups in display order
 GROUP_ORDER = ["Academics", "People & Records", "Admissions", "Attendance", "Leaves", "Learning (LMS)", "Quran Programs",
@@ -48,7 +48,7 @@ class ResourceMetaView(APIView):
 
     def get(self, request, key):
         vs = REGISTRY.get(key)
-        if not vs:
+        if not vs or key in REMOVED_RESOURCES:
             raise Http404
         if not vs.can_list(request.user):
             raise PermissionDenied()

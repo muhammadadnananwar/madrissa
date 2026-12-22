@@ -1,5 +1,5 @@
 /** Feature pages in the sidebar (generic resource screens are added from /api/meta/). */
-import { ACADEMIC, EXAM, FINANCE, HOSTEL, HR, PAYROLL, STUDENT_VIEWERS, TEACHING } from "./roles";
+import { ACADEMIC, EXAM, FINANCE, HR, PAYROLL, STUDENT_VIEWERS, TEACHING } from "./roles";
 
 export type NavItem = { label: string; href: string; icon: string; roles: string[] | "*"; exclude?: string[] };
 export type NavGroup = { group: string; items: NavItem[] };
@@ -30,7 +30,6 @@ export const NAV: NavGroup[] = [
     { label: "Courses (LMS)", href: "/lms", icon: "graduation", roles: [...TEACHING, ...SP] },
     { label: "Live classes", href: "/live", icon: "video", roles: [...TEACHING, ...SP] },
     { label: "Quran programs", href: "/hifz", icon: "quran", roles: [...TEACHING, ...SP] },
-    { label: "Homework / diary", href: "/m/homework", icon: "notebook", roles: "*" },
   ] },
   { group: "Exams & Results", items: [
     { label: "Marks entry", href: "/exams/marks", icon: "edit", roles: [...EXAM, "teacher"] },
@@ -47,7 +46,6 @@ export const NAV: NavGroup[] = [
   ] },
   { group: "Services", items: [
     { label: "Library", href: "/library", icon: "book", roles: "*" },
-    { label: "Hostel desk", href: "/hostel", icon: "bed", roles: HOSTEL },
   ] },
 ];
 

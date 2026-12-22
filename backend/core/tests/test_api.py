@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from core.roles import R
-from core.viewsets import REGISTRY
+from core.viewsets import REGISTRY, REMOVED_RESOURCES
 
 
 class DemoDataTestCase(TestCase):
@@ -40,7 +40,10 @@ class SmokeTests(DemoDataTestCase):
                 r = c.get(f"/api/{key}/")
                 if vs.can_list(user):
                     self.assertEqual(r.status_code, 200, f"{username} list {key}: {r.content[:200]}")
-                    self.assertEqual(c.get(f"/api/meta/{key}/").status_code, 200, f"{username} meta {key}")
+                    expected = 404 if key in REMOVED_RESOURCES else 200  # removed modules have no portal screen
+                    self.assertEqual(c.get(f"/api/meta/{key}/").status_code, expected, f"{username} meta {key}")
+                    if key in REMOVED_RESOURCES:
+                        self.assertNotIn(key, [i["key"] for g in menu.data["groups"] for i in g["items"]], username)
                 else:
                     self.assertIn(r.status_code, (403, 404), f"{username} should not list {key}")
 

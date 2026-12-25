@@ -545,6 +545,7 @@ class WebsiteApiTests(DemoDataTestCase):
         self.assertEqual(r.status_code, 201, r.content)
         number = r.json()["data"]["applicationNumber"]
         self.assertTrue(number.startswith("UMS-"))
+        self.assertEqual(r.json()["data"]["programUr"], prog.title_ur)  # the success page names the program in Urdu too
         app = AdmissionApplication.objects.get(application_no=number)
         self.assertEqual((app.source, float(app.aggregate), app.documents.count()), ("website", 90.0, 3))
         # duplicate and invalid submissions
@@ -556,6 +557,7 @@ class WebsiteApiTests(DemoDataTestCase):
         self.assertEqual(c.post("/api/site/public/admissions/track", {"applicationNumber": number, "cnic": "1"}, format="json").status_code, 404)
         t = c.post("/api/site/public/admissions/track", {"applicationNumber": number, "cnic": "35202-1234567-1"}, format="json").json()["data"]
         self.assertEqual(t["status"], "submitted")
+        self.assertEqual((t["program"]["titleUr"], t["timeline"][0]["remarks"]), (prog.title_ur, "Application received"))
         # status change shows in the timeline; "accepted" is shown as "approved"
         app.status = "accepted"
         app.save()

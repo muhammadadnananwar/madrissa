@@ -16,6 +16,7 @@ from django.db import transaction
 
 from accounts.models import User
 from cms import models as m
+from communication.models import Event
 from core.models import Branch
 
 SEED = Path(__file__).resolve().parents[2] / "seed" / "urdu_content.json"
@@ -50,6 +51,25 @@ def fill(obj, values):
             setattr(obj, field, value)
             changed = True
     return changed
+
+
+def correct(obj, old_values, values):
+    """Urdu that an earlier seed got wrong -> the right text, only while the record still holds the old seeded text."""
+    changed = False
+    for field, old in old_values.items():
+        if field in values and getattr(obj, field, None) == old:
+            setattr(obj, field, values[field])
+            changed = True
+    return changed
+
+
+def fee_note(p, notes):
+    """Urdu twin of the seeded fee note inside the program's fee JSON."""
+    fee = p.fee if isinstance(p.fee, dict) else None
+    if not fee or fee.get("noteUr") or fee.get("note") not in notes:
+        return False
+    p.fee = {**fee, "noteUr": notes[fee["note"]]}
+    return True
 
 
 def split_mixed(obj):
@@ -111,9 +131,10 @@ class Command(BaseCommand):
             site.save()
             n += 1
 
+        fixes = data.get("seedFixes", {})
         for code, values in data["branches"].items():
             b = Branch.objects.filter(code=code).first()
-            if b and fill(b, values):
+            if b and correct(b, fixes.get("branches", {}).get(code, {}), values) | fill(b, values):
                 b.save()
                 n += 1
         for username, name in data["principals"].items():
@@ -129,13 +150,14 @@ class Command(BaseCommand):
             values = dict(data["programs"].get(p.code, {}))
             if len(p.admission_requirements or []) == len(reqs):
                 values["admission_requirements_ur"] = reqs
-            if split_mixed(p) | fill(p, values) | program_art(p):
+            if split_mixed(p) | fill(p, values) | program_art(p) | fee_note(p, data.get("programFeeNoteUr", {})):
                 p.save()
                 n += 1
 
         keyed = [(m.News, "slug", "news"), (m.Announcement, "title", "announcements"), (m.CalendarItem, "title", "calendar"),
                  (m.GalleryItem, "title", "gallery"), (m.Document, "title", "documents"), (m.MeritList, "title", "meritLists"),
-                 (m.Testimonial, "program", "testimonials"), (m.Faq, "question", "faqs"), (m.Page, "slug", "pages")]
+                 (m.Testimonial, "program", "testimonials"), (m.Faq, "question", "faqs"), (m.Page, "slug", "pages"),
+                 (Event, "slug", "events")]
         for model, key, section in keyed:
             table = data.get(section, {})
             for obj in model.objects.all():

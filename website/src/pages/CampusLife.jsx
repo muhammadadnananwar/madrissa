@@ -85,7 +85,7 @@ export default function CampusLife() {
           <AsyncBlock loading={gallery.loading} error={gallery.error} onRetry={gallery.reload} empty={!gallery.data?.length} emptyProps={{ title: t('No photos in this category yet') }}>
             <div className="columns-2 gap-4 md:columns-3 lg:columns-4 [&>*]:mb-4">
               {gallery.data?.map((g) => (
-                <button key={g._id} type="button" onClick={() => setLightbox(g)} className="group relative block w-full overflow-hidden rounded-2xl" aria-label={`Open ${g.title}`}>
+                <button key={g._id} type="button" onClick={() => setLightbox(g)} className="group relative block w-full overflow-hidden rounded-2xl" aria-label={t('Open {title}', { title: g.title })}>
                   <Img src={g.image} alt={g.title} className="w-full transition duration-500 group-hover:scale-105" />
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary-950/80 to-transparent p-3 text-start text-sm font-medium text-white opacity-0 transition group-hover:opacity-100">{g.title}</span>
                 </button>
@@ -98,7 +98,7 @@ export default function CampusLife() {
       <AnimatePresence>
         {lightbox && (
           <motion.div className="fixed inset-0 z-[90] flex items-center justify-center bg-primary-950/90 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setLightbox(null)} role="dialog" aria-label={lightbox.title}>
-            <button type="button" className="absolute end-6 top-6 rounded-full bg-white/10 p-2 text-white" aria-label="Close"><X className="h-6 w-6" /></button>
+            <button type="button" className="absolute end-6 top-6 rounded-full bg-white/10 p-2 text-white" aria-label={t('Close')}><X className="h-6 w-6" /></button>
             <motion.figure initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="max-h-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
               <Img src={lightbox.image} alt={lightbox.title} className="max-h-[80vh] w-auto rounded-2xl" />
               <figcaption className="mt-3 text-center text-white">{lightbox.title}{lightbox.description ? ` — ${lightbox.description}` : ''}</figcaption>

@@ -5,6 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#3B1E6D" />
     <meta name="description" content="Official website of the University of Muhammadia Saifia (UMS)." />
+    <script>
+      // Language and text direction before the first paint (same rule as initialLang() in src/utils/i18n.js),
+      // so a visitor who chose Urdu never sees the page flash left-to-right.
+      (function () {
+        var lang = '';
+        try { lang = localStorage.getItem('ums_lang') || ''; } catch (e) { /* storage blocked */ }
+        if (lang !== 'en' && lang !== 'ur') {
+          lang = 'en';
+          var prefs = navigator.languages || [navigator.language];
+          for (var i = 0; i < prefs.length; i++) {
+            var base = String(prefs[i] || '').toLowerCase().split('-')[0];
+            if (base === 'en' || base === 'ur') { lang = base; break; }
+          }
+        }
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

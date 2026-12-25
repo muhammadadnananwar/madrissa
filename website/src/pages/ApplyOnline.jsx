@@ -8,7 +8,7 @@ import { PageHero } from '../components/common';
 import { Checkbox, FileDrop, Input, Select, Textarea } from '../components/form';
 import { PageLoader, Spinner } from '../components/ui';
 import { useFetch } from '../hooks/useFetch';
-import { useSite } from '../context/SiteContext';
+import { localize, useSite } from '../context/SiteContext';
 import api, { errorMessage, fieldErrors } from '../services/api';
 import { levelLabel, modeLabel } from '../utils/programs';
 
@@ -81,8 +81,9 @@ const stepOfField = (k) => {
   return 3;
 };
 
-function Success({ result }) {
-  const { t } = useSite();
+function Success({ result: raw }) {
+  const { t, lang } = useSite();
+  const result = localize(raw, lang); // program name in the site's language
   const copy = () => navigator.clipboard?.writeText(result.applicationNumber).then(() => toast.success(t('Application number copied')));
   return (
     <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="card mx-auto max-w-2xl p-10 text-center">
@@ -104,7 +105,7 @@ function Success({ result }) {
 }
 
 export default function ApplyOnline() {
-  const { settings, lang, t } = useSite();
+  const { settings, lang, t, isRtl } = useSite();
   const [params] = useSearchParams();
   const { data: programs, loading: loadingPrograms } = useFetch('/public/programs', { isAdmissionOpen: true, limit: 100, sort: 'title' });
   const [step, setStep] = useState(0);
@@ -166,7 +167,7 @@ export default function ApplyOnline() {
     fd.append('data', JSON.stringify({
       ...form,
       personal: { ...form.personal, cnic: digits(form.personal.cnic), fatherCnic: digits(form.personal.fatherCnic) },
-      session: settings?.currentSession,
+      // no session: the server records its current session (the one shown here may be in Urdu)
     }));
     Object.entries(files).forEach(([type, file]) => file && fd.append(type, file));
     setSubmitting(true);
@@ -216,7 +217,7 @@ export default function ApplyOnline() {
               <div className="card p-6 sm:p-10">
                 <h2 className="mb-6 font-sans text-xl font-semibold">{t(STEPS[step].label)}</h2>
                 <AnimatePresence mode="wait">
-                  <motion.div key={step} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
+                  <motion.div key={step} initial={{ opacity: 0, x: isRtl ? -20 : 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: isRtl ? 20 : -20 }} transition={{ duration: 0.25 }}>
                     {step === 0 && (
                       <div className="grid gap-5 sm:grid-cols-2">
                         <Input label={t('Full name')} required value={form.personal.fullName} onChange={setPersonal('fullName')} error={err('personal.fullName')} autoComplete="name" />
@@ -255,7 +256,7 @@ export default function ApplyOnline() {
                           {form.education.map((ed, i) => (
                             // eslint-disable-next-line react/no-array-index-key
                             <fieldset key={i} className="rounded-2xl border border-slate-200 p-5">
-                              <legend className="px-2 text-sm font-semibold text-primary-800">Result {i + 1}</legend>
+                              <legend className="px-2 text-sm font-semibold text-primary-800">{t('Result {n}', { n: i + 1 })}</legend>
                               <div className="grid gap-4 sm:grid-cols-3">
                                 <Select label={t('Level')} value={ed.level} onChange={(e) => setEdu(i, 'level', e.target.value)}
                                   options={[{ value: 'matric', label: t('Matric / SSC') }, { value: 'intermediate', label: t('Intermediate / HSSC') }, { value: 'bachelor', label: t('Bachelor') }, { value: 'master', label: t('Master') }, { value: 'other', label: t('Other (e.g. Wafaq/Tanzeem)') }]} />
@@ -332,14 +333,13 @@ export default function ApplyOnline() {
                           </dl>
                         </div>
                         <div className="space-y-4 rounded-2xl border border-gold-300 bg-gold-50/60 p-5">
+                          {/* First-person declarations: Urdu verbs follow the applicant's gender (کرتا / کرتی ہوں) */}
                           <Checkbox checked={form.rulesAccepted} onChange={(v) => setForm((f) => ({ ...f, rulesAccepted: v }))}
-                            label={t('I have read the Jamia’s rules & regulations and solemnly declare that I will abide by them.')}
-                            description="میں حلفیہ اقرار کرتا ہوں کہ جامعہ کے قواعد و ضوابط کی پابندی کروں گا۔" />
+                            label={t(form.personal.gender === 'female' ? 'declareRulesF' : 'declareRules')} />
                           <Link to="/pages/rules-and-regulations" target="_blank" className="ms-8 inline-block text-sm font-semibold text-primary-700 underline">{t('Read the rules & regulations')}</Link>
                           {err('rulesAccepted') && <p className="field-error">{err('rulesAccepted')}</p>}
                           <Checkbox checked={form.declarationAccepted} onChange={(v) => setForm((f) => ({ ...f, declarationAccepted: v }))}
-                            label={t('I solemnly declare that the information given above is completely correct.')}
-                            description="میں حلفیہ اقرار کرتا ہوں۔ مندرجہ بالا کوائف بالکل صحیح ہیں۔" />
+                            label={t(form.personal.gender === 'female' ? 'declareTrueF' : 'declareTrue')} />
                           {err('declarationAccepted') && <p className="field-error">{err('declarationAccepted')}</p>}
                         </div>
                       </div>
@@ -360,7 +360,10 @@ export default function ApplyOnline() {
                   )}
                 </div>
               </div>
-              <p className="mt-6 text-center text-xs text-slate-500">Your documents are stored securely and are visible only to authorised admission staff. {t('For help call')} <span dir="ltr">{settings?.contact?.phones?.join(' / ')}</span>.</p>
+              <p className="mt-6 text-center text-xs text-slate-500">
+                {t('Your documents are stored securely and are visible only to authorised admission staff.')}
+                {settings?.contact?.phones?.length > 0 && <> {t('For help call')} <span dir="ltr">{settings.contact.phones.join(' / ')}</span>{isRtl ? '۔' : '.'}</>}
+              </p>
             </div>
           )}
         </div>

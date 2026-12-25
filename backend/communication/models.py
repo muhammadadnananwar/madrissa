@@ -85,16 +85,20 @@ class Event(TimeStamped):
         OTHER = "other", "Other"
 
     title = models.CharField(max_length=200)
+    title_ur = models.CharField("Title (Urdu)", max_length=200, blank=True, help_text="Shown on the website in Urdu")
     slug = models.SlugField(max_length=220, unique=True, blank=True, help_text="Leave blank to generate from the title")
     kind = models.CharField(max_length=15, choices=Kind.choices, default=Kind.OTHER)
     description = models.TextField(blank=True)
+    description_ur = models.TextField("Description (Urdu)", blank=True)
     start = models.DateTimeField()
     end = models.DateTimeField(null=True, blank=True)
     location = models.CharField(max_length=200, blank=True)
+    location_ur = models.CharField("Location (Urdu)", max_length=200, blank=True)
     image = models.ImageField(upload_to="events/", null=True, blank=True)
     audience = models.JSONField(default=list, blank=True, help_text="Roles; empty = everyone")
     is_public = models.BooleanField(default=False, help_text="Show on the public website")
     content = models.TextField(blank=True, help_text="Full details for the website event page (blank lines separate paragraphs)")
+    content_ur = models.TextField("Content (Urdu)", blank=True)
     registration_link = models.URLField(blank=True)
     created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 

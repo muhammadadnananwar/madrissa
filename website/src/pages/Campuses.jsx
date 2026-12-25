@@ -5,6 +5,7 @@ import { PageHero } from '../components/common';
 import { AsyncBlock, Img, Reveal } from '../components/ui';
 import { useSite } from '../context/SiteContext';
 import { useFetch } from '../hooks/useFetch';
+import { mapsInLang, withCity } from '../utils/format';
 
 const FOR_STYLE = {
   male: 'bg-primary-700 text-white',
@@ -29,8 +30,7 @@ const FOR_LABEL = { male: 'Baneen (boys)', female: 'Banaat (girls)', both: 'Bane
 
 function CampusCard({ campus: c, index }) {
   const { t } = useSite();
-  const address = [c.address, c.city && !(c.address || '').toLowerCase().includes(c.city.toLowerCase()) ? c.city : '']
-    .filter(Boolean).join(', ');
+  const address = withCity(c.address, c.city);
   return (
     <Reveal delay={0.05} className="card scroll-mt-28 overflow-hidden">
       <div id={`campus-${c.id}`} className="scroll-mt-28" />
@@ -42,7 +42,7 @@ function CampusCard({ campus: c, index }) {
             <span className={`badge absolute start-4 top-4 font-semibold ${FOR_STYLE[c.campusFor] || FOR_STYLE.both}`}>{t(FOR_LABEL[c.campusFor] || FOR_LABEL.both)}</span>
             <div className="absolute bottom-0 start-0 p-6">
               <h2 className="font-display text-3xl font-bold text-white">{c.name}</h2>
-              {c.area && <p className="mt-1 flex items-center gap-1.5 text-sm text-gold-200"><MapPin className="h-4 w-4" />{c.area}{c.city ? `, ${c.city}` : ''}</p>}
+              {c.area && <p className="mt-1 flex items-center gap-1.5 text-sm text-gold-200"><MapPin className="h-4 w-4" />{withCity(c.area, c.city)}</p>}
             </div>
           </div>
           <div className="space-y-5 p-6 sm:p-8">
@@ -50,18 +50,18 @@ function CampusCard({ campus: c, index }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <Detail icon={MapPin} label={t('Address')}>{address}</Detail>
               <Detail icon={Phone} label={t('Phone')}>{c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="hover:text-gold-600" dir="ltr">{c.phone}</a>}</Detail>
-              <Detail icon={Mail} label={t('Email')}>{c.email && <a href={`mailto:${c.email}`} className="hover:text-gold-600">{c.email}</a>}</Detail>
+              <Detail icon={Mail} label={t('Email')}>{c.email && <a href={`mailto:${c.email}`} className="break-all hover:text-gold-600" dir="ltr">{c.email}</a>}</Detail>
               <Detail icon={Clock} label={t('Office hours')}>{c.officeHours}</Detail>
             </div>
             <div className="flex flex-wrap gap-3 pt-1">
-              <a href={c.directionsUrl} target="_blank" rel="noopener noreferrer" className="btn-primary"><Navigation className="h-4 w-4" /> {t('Get directions')}</a>
+              <a href={mapsInLang(c.directionsUrl)} target="_blank" rel="noopener noreferrer" className="btn-primary"><Navigation className="h-4 w-4" /> {t('Get directions')}</a>
               <Link to={`/admissions/apply?campus=${c.id}`} className="btn-outline"><Send className="h-4 w-4" /> {t('Apply to this campus')}</Link>
             </div>
           </div>
         </div>
         <div className="min-h-[20rem] bg-surface">
           <iframe title={`${c.name} — ${t('Google Maps')}`} className="h-full min-h-[20rem] w-full border-0" loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade" src={c.mapEmbedUrl} />
+            referrerPolicy="no-referrer-when-downgrade" src={mapsInLang(c.mapEmbedUrl)} />
         </div>
       </div>
     </Reveal>

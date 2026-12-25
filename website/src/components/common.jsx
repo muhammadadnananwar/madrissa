@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Calendar, ChevronRight, Clock, MapPin, MessageCircle, Users, Wifi } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { Img, PlaceholderBadge } from './ui';
-import { currentLocale, formatDate, titleCase } from '../utils/format';
+import { categoryLabel, formatDate, formatMonth } from '../utils/format';
 import { levelLabel, modeLabel } from '../utils/programs';
 import { PORTAL_URL } from '../services/api';
 
@@ -52,10 +52,11 @@ export function PageHero({ title, subtitle, image, crumbs = [], children }) {
       <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary-950/95 via-primary-900/85 to-primary-700/70" />
       <div className="absolute inset-0 -z-10 bg-crest-pattern [background-size:26px_26px] opacity-30" />
       <div className="container-x py-16 sm:py-20 lg:py-24">
-        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1 text-xs font-medium text-primary-200">
+        <nav aria-label={t('Breadcrumb')} className="mb-5 flex flex-wrap items-center gap-1 text-xs font-medium text-primary-200">
           <Link to="/" className="hover:text-gold-300">{t('home')}</Link>
-          {crumbs.map((c) => (
-            <span key={c.label} className="flex items-center gap-1">
+          {crumbs.map((c, i) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <span key={i} className="flex items-center gap-1">
               <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
               {c.to ? <Link to={c.to} className="hover:text-gold-300">{c.label}</Link> : <span className="text-gold-300">{c.label}</span>}
             </span>
@@ -96,7 +97,7 @@ export function ProgramCard({ program }) {
             {program.duration ? <><Clock className="h-4 w-4" />{program.duration}</> : null}
             {program.audience && <span className="badge bg-primary-50 text-primary-700"><Users className="h-3 w-3" />{program.audience}</span>}
           </span>
-          <ArrowRight className="h-5 w-5 shrink-0 text-gold-500 transition group-hover:translate-x-1 rtl:rotate-180" />
+          <ArrowRight className="h-5 w-5 shrink-0 text-gold-500 transition rtl:rotate-180 ltr:group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
         </div>
       </div>
     </Link>
@@ -113,7 +114,7 @@ export function NewsCard({ item }) {
       </div>
       <div className="flex flex-1 flex-col p-6">
         <div className="flex items-center gap-3 text-xs text-slate-500">
-          <span className="badge bg-primary-50 capitalize text-primary-700">{t(titleCase(item.category))}</span>
+          <span className="badge bg-primary-50 capitalize text-primary-700">{t(categoryLabel(item.category))}</span>
           <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{formatDate(item.publishedAt)}</span>
         </div>
         <h3 className="mt-3 line-clamp-2 font-sans text-lg font-semibold leading-snug text-primary-900 group-hover:text-primary-700">{item.title}</h3>
@@ -131,11 +132,11 @@ export function EventCard({ item, horizontal = false }) {
     <Link to={`/events/${item.slug}`} className={`card card-hover group flex overflow-hidden ${horizontal ? 'flex-row items-stretch' : 'h-full flex-col'}`}>
       <div className={`flex shrink-0 flex-col items-center justify-center bg-primary-800 text-white ${horizontal ? 'w-24' : 'py-5'}`}>
         <span className="font-display text-4xl font-bold leading-none text-gold-300">{d.getDate()}</span>
-        <span className="mt-1 text-xs font-semibold uppercase tracking-widest">{d.toLocaleString(currentLocale(), { month: 'short' })} {d.getFullYear()}</span>
+        <span className="mt-1 text-xs font-semibold uppercase tracking-widest">{formatMonth(d, { year: true })}</span>
       </div>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2">
-          <span className="badge bg-gold-50 capitalize text-gold-700">{t(titleCase(item.category))}</span>
+          <span className="badge bg-gold-50 capitalize text-gold-700">{t(categoryLabel(item.category))}</span>
           <PlaceholderBadge show={item.isPlaceholder} />
         </div>
         <h3 className="mt-2 line-clamp-2 font-sans text-base font-semibold text-primary-900 group-hover:text-primary-700">{item.title}</h3>

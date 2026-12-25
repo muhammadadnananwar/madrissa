@@ -10,7 +10,7 @@ import { Reveal, Spinner } from '../components/ui';
 import { useSite } from '../context/SiteContext';
 import { useFetch } from '../hooks/useFetch';
 import api, { errorMessage, fieldErrors } from '../services/api';
-import { isPlaceholderText } from '../utils/format';
+import { isPlaceholderText, mapsInLang } from '../utils/format';
 
 const empty = { name: '', email: '', phone: '', subject: '', department: '', message: '' };
 
@@ -39,7 +39,7 @@ export default function Contact() {
     setSending(true);
     try {
       const { data } = await api.post('/public/contact', form);
-      toast.success(data.message);
+      toast.success(t(data.message));
       setSent(true);
       setForm(empty);
     } catch (ex) {
@@ -126,7 +126,7 @@ export default function Contact() {
       <section className="bg-white">
         {mapQuery ? (
           <iframe title={t('University location on Google Maps')} className="h-[26rem] w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-            src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`} />
+            src={mapsInLang(`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`)} />
         ) : (
           <div className="flex h-64 flex-col items-center justify-center gap-2 bg-primary-50 text-center text-primary-700">
             <MapPin className="h-8 w-8" />

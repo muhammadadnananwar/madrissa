@@ -1,11 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import api from '../services/api';
-import { translations } from '../utils/i18n';
-import { setFormatLang } from '../utils/format';
+import { initialLang, isRtlLang, LANG_KEY, LANGS, setCurrentLang, translate } from '../utils/i18n';
 
 const SiteContext = createContext(null);
 
 const hasValue = (v) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && v !== '');
+/** An Urdu twin replaces the English value only when both are the same kind of value (text for text, list for list). */
+const sameKind = (en, ur) => !hasValue(en) || (Array.isArray(en) === Array.isArray(ur) && typeof en === typeof ur);
+
+/** Seed-data markers, shown in Urdu when the site is in Urdu. */
+const SEED_MARKERS_UR = { '[Placeholder]': '[عارضی متن]', '[Sample]': '[نمونہ]' };
 
 /**
  * One language at a time: in Urdu every `field` is replaced by its `fieldUr` twin when that has a value
@@ -14,33 +18,30 @@ const hasValue = (v) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v 
  */
 export function localize(data, lang) {
   if (Array.isArray(data)) return data.map((v) => localize(v, lang));
+  // sample-data markers in fields that have no Urdu twin (e.g. "[Placeholder] 2026–2027") read in Urdu too
+  if (typeof data === 'string') return lang === 'ur' && data.includes('[') ? data.replace(/\[(Placeholder|Sample)\]/g, (m) => SEED_MARKERS_UR[m]) : data;
   if (!data || typeof data !== 'object') return data;
   const out = {};
   Object.keys(data).forEach((k) => {
-    if (k.endsWith('Ur') && k.length > 2 && k.slice(0, -2) in data) return;
     if (k.endsWith('Ur') && k.length > 2) {
-      // an Urdu-only key without an English twin (e.g. generalRequirementsUr)
       const base = k.slice(0, -2);
-      if (lang === 'ur' && hasValue(data[k])) out[base] = localize(data[k], lang);
+      // an Urdu-only key without an English twin (e.g. generalRequirementsUr) stands in for it in Urdu
+      if (!(base in data) && lang === 'ur' && hasValue(data[k])) out[base] = localize(data[k], lang);
       return;
     }
     const ur = data[`${k}Ur`];
-    out[k] = localize(lang === 'ur' && hasValue(ur) ? ur : data[k], lang);
+    out[k] = localize(lang === 'ur' && hasValue(ur) && sameKind(data[k], ur) ? ur : data[k], lang);
   });
   return out;
 }
-const LANG_KEY = 'ums_lang';
 
-/** Provides public website settings + language (English / Urdu with RTL). */
+/** Provides public website settings + language (English, or Urdu with RTL). */
 export function SiteProvider({ children }) {
   const [settings, setSettings] = useState(null);
   const [settingsError, setSettingsError] = useState(null);
-  const [lang, setLangState] = useState(() => {
-    let l = 'en';
-    try { l = localStorage.getItem(LANG_KEY) || 'en'; } catch { /* ignore */ }
-    setFormatLang(l);
-    return l;
-  });
+  const [lang, setLangState] = useState(initialLang);
+  // Dates and API messages read the language outside React: set it before any child renders with the new language.
+  setCurrentLang(lang);
 
   const loadSettings = useCallback(async () => {
     try {
@@ -54,28 +55,31 @@ export function SiteProvider({ children }) {
 
   useEffect(() => { loadSettings(); }, [loadSettings]);
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    setFormatLang(lang);
-    document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
-    try { localStorage.setItem(LANG_KEY, lang); } catch { /* ignore */ }
+  // Before the browser paints, so the new language never shows in the old direction.
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    html.lang = lang;
+    html.dir = isRtlLang(lang) ? 'rtl' : 'ltr';
+    try { localStorage.setItem(LANG_KEY, lang); } catch { /* storage blocked */ }
   }, [lang]);
 
+  // The language was switched in another tab: follow it.
+  useEffect(() => {
+    const onStorage = (e) => { if (e.key === LANG_KEY && LANGS.includes(e.newValue)) setLangState(e.newValue); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   /** t('key') or t('Any English phrase', { name: 'x' }): Urdu from the dictionary, English otherwise. */
-  const t = useCallback((key, vars) => {
-    let s = translations[lang]?.[key] ?? translations.en[key] ?? key;
-    if (vars) Object.entries(vars).forEach(([k, v]) => { s = s.replaceAll(`{${k}}`, v ?? ''); });
-    return s;
-  }, [lang]);
+  const t = useCallback((key, vars) => translate(key, vars, lang), [lang]);
+  const setLang = useCallback((l) => { if (LANGS.includes(l)) setLangState(l); }, []);
   const toggleLang = useCallback(() => setLangState((l) => (l === 'en' ? 'ur' : 'en')), []);
-  /** Returns the Urdu version of a field (e.g. titleUr) when the site is in Urdu and it exists. */
-  const pick = useCallback((obj, field) => (lang === 'ur' && obj?.[`${field}Ur`]) || obj?.[field], [lang]);
 
   const localSettings = useMemo(() => localize(settings, lang), [settings, lang]);
 
   const value = useMemo(() => ({
-    settings: localSettings, settingsError, reloadSettings: loadSettings, lang, setLang: setLangState, toggleLang, t, pick, isRtl: lang === 'ur',
-  }), [localSettings, settingsError, loadSettings, lang, toggleLang, t, pick]);
+    settings: localSettings, settingsError, reloadSettings: loadSettings, lang, setLang, toggleLang, t, isRtl: isRtlLang(lang),
+  }), [localSettings, settingsError, loadSettings, lang, setLang, toggleLang, t]);
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 }

@@ -218,6 +218,36 @@ class BranchScopeTests(DemoDataTestCase):
         hits = self.client.get("/api/site/public/search", {"q": "قرآن"}).json()["data"]["results"]
         self.assertTrue(hits and hits[0]["titleUr"])
 
+    def test_urdu_website_has_one_language_per_field(self):
+        """Every part of a page has its Urdu twin, so the Urdu site does not fall back to English text."""
+        get = lambda url, **q: self.client.get(f"/api/site/public/{url}", q).json()["data"]  # noqa: E731
+        jalsa = get("events/annual-jalsa")
+        self.assertEqual((jalsa["titleUr"], jalsa["venueUr"]), ("سالانہ جلسہ و دستار بندی", "جامع مسجد"))
+        self.assertTrue(jalsa["descriptionUr"] and "contentUr" in jalsa)
+        self.assertTrue(get("events", q="جلسہ"))  # list search matches the Urdu title
+        merit = get("merit-lists")[0]
+        self.assertTrue(merit["titleUr"] and merit["notesUr"] and merit["program"]["titleUr"])
+        self.assertTrue(get("testimonials")[0]["nameUr"])
+        dept = get("departments/" + get("departments")[0]["slug"])
+        self.assertIsInstance(dept["faculty"], list)  # the member list, not the division name ...
+        self.assertNotIn("facultyUr", dept)           # ... so no Urdu text twin may replace it
+        fee = get("programs/" + get("programs")[0]["slug"])["fee"]
+        self.assertTrue(fee["noteUr"])
+        rows = {b["code"]: b for b in get("branches")}
+        for code, b in rows.items():
+            self.assertTrue(b["areaUr"] and b["addressUr"] and b["officeHoursUr"] and b["descriptionUr"], code)
+        self.assertIn("ساڑھے 7", rows["MAIN"]["officeHoursUr"])  # same hours as "Sat–Thu, 7:30 am – 2:00 pm"
+
+    def test_seed_urdu_corrects_old_seeded_text_but_keeps_edits(self):
+        from django.core.management import call_command
+        from core.models import Branch
+        old = "ہفتہ تا جمعرات، صبح 8 تا دوپہر 2 بجے"  # an earlier seed's wrong hours for the main campus
+        Branch.objects.filter(code="MAIN").update(office_hours_ur=old)
+        Branch.objects.filter(code="BNT").update(office_hours_ur="مدیر کا لکھا ہوا وقت")
+        call_command("seed_urdu", stdout=open("/dev/null", "w"))
+        self.assertIn("ساڑھے 7", Branch.objects.get(code="MAIN").office_hours_ur)
+        self.assertEqual(Branch.objects.get(code="BNT").office_hours_ur, "مدیر کا لکھا ہوا وقت")
+
     def test_website_and_administration_are_super_admin_only(self):
         from core.viewsets import REGISTRY, SUPER_ONLY_GROUPS
         keys = [k for k, vs in REGISTRY.items() if vs.group in SUPER_ONLY_GROUPS]

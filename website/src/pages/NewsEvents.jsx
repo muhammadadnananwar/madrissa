@@ -7,7 +7,7 @@ import { AsyncBlock, ErrorState, Img, PageLoader, Pagination, PlaceholderBadge, 
 import { useDebounce, useFetch } from '../hooks/useFetch';
 import { useSite } from '../context/SiteContext';
 import { assetUrl } from '../services/api';
-import { currentLocale, formatDate, titleCase } from '../utils/format';
+import { categoryLabel, formatDate, formatMonth, formatTime, titleCase } from '../utils/format';
 import NotFound from './NotFound';
 import { DownloadList } from './Downloads';
 
@@ -119,13 +119,13 @@ export function EventDetail() {
   if (error) return <ErrorState message={error} onRetry={reload} className="min-h-[60vh]" />;
   const facts = [
     [Calendar, t('Date'), `${formatDate(e.startDate, { dateStyle: 'full' })}${e.endDate && formatDate(e.endDate) !== formatDate(e.startDate) ? ` – ${formatDate(e.endDate)}` : ''}`],
-    [Clock, t('Time'), new Date(e.startDate).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })],
+    [Clock, t('Time'), formatTime(e.startDate)],
     [MapPin, t('Venue'), e.venue],
   ].filter(([, , v]) => v);
   return (
     <>
       <Seo title={e.title} description={e.description} image={assetUrl(e.image)} />
-      <PageHero title={e.title} subtitle={e.description} image={e.image} crumbs={[{ label: t('Events'), to: '/events' }, { label: t(titleCase(e.category)) }]} />
+      <PageHero title={e.title} subtitle={e.description} image={e.image} crumbs={[{ label: t('Events'), to: '/events' }, { label: t(categoryLabel(e.category)) }]} />
       <section className="section bg-white">
         <div className="container-x grid gap-12 lg:grid-cols-3">
           <div className="lg:col-span-2">
@@ -158,7 +158,7 @@ function AnnouncementList({ type }) {
           <Reveal key={a._id} className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-start">
             <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary-50 text-primary-800">
               <span className="font-display text-2xl font-bold leading-none">{new Date(a.publishDate).getDate()}</span>
-              <span className="text-[10px] font-semibold uppercase">{new Date(a.publishDate).toLocaleString('en', { month: 'short' })}</span>
+              <span className="text-[10px] font-semibold uppercase">{formatMonth(a.publishDate)}</span>
             </div>
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -169,7 +169,7 @@ function AnnouncementList({ type }) {
               {a.content && <p className="mt-1 text-sm text-slate-600">{a.content}</p>}
               <div className="mt-3 flex flex-wrap gap-3">
                 {a.attachment && <a href={assetUrl(a.attachment)} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm"><Download className="h-4 w-4" />{t('Attachment')}</a>}
-                {a.link && (a.link.startsWith('/') ? <Link to={a.link} className="btn-outline btn-sm">{t('Open')}</Link> : <a href={a.link} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">Open <ExternalLink className="h-3.5 w-3.5" /></a>)}
+                {a.link && (a.link.startsWith('/') ? <Link to={a.link} className="btn-outline btn-sm">{t('Open')}</Link> : <a href={a.link} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">{t('Open')} <ExternalLink className="h-3.5 w-3.5" /></a>)}
               </div>
             </div>
           </Reveal>
@@ -185,7 +185,7 @@ function CalendarView() {
   const { data, loading, error, reload } = useFetch('/public/calendar');
   const colors = { academic: 'bg-primary-500', examination: 'bg-red-500', holiday: 'bg-emerald-500', admission: 'bg-gold-500', event: 'bg-sky-500' };
   const grouped = (data || []).reduce((acc, item) => {
-    const key = new Date(item.startDate).toLocaleString('en', { month: 'long', year: 'numeric' });
+    const key = formatMonth(item.startDate, { long: true, year: true });
     (acc[key] ||= []).push(item);
     return acc;
   }, {});

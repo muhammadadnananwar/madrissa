@@ -401,6 +401,7 @@ class MeritList(TimeStamped):
     session = models.CharField(max_length=60, blank=True)
     round = models.PositiveIntegerField(default=1)
     notes = models.TextField(blank=True)
+    notes_ur = models.TextField("Notes (Urdu)", blank=True)
     is_published = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True, blank=True, editable=False)
 
@@ -434,9 +435,11 @@ class MeritListEntry(TimeStamped):
 
 class Testimonial(TimeStamped):
     name = models.CharField(max_length=150)
+    name_ur = models.CharField("Name (Urdu)", max_length=150, blank=True)
     program = models.CharField(max_length=150, blank=True)
     program_ur = models.CharField("Program (Urdu)", max_length=150, blank=True)
     batch = models.CharField(max_length=60, blank=True)
+    batch_ur = models.CharField("Batch (Urdu)", max_length=60, blank=True)
     quote = models.TextField(max_length=600)
     quote_ur = models.TextField("Quote (Urdu)", blank=True)
     photo = models.ImageField(upload_to="website/testimonials/", null=True, blank=True)

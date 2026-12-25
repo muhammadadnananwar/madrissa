@@ -240,11 +240,13 @@ def news_out(request, n, full=False):
 
 
 def event_out(request, e, full=False):
-    out = {"_id": str(e.pk), "title": e.title, "slug": e.slug, "description": (e.description or "")[:500],
-           "startDate": iso(e.start), "endDate": iso(e.end), "venue": e.location, "image": media(request, e.image),
-           "category": e.kind, "registrationLink": e.registration_link, "isPlaceholder": False}
+    out = {"_id": str(e.pk), "title": e.title, "titleUr": e.title_ur, "slug": e.slug,
+           "description": (e.description or "")[:500], "descriptionUr": (e.description_ur or "")[:500],
+           "startDate": iso(e.start), "endDate": iso(e.end), "venue": e.location, "venueUr": e.location_ur,
+           "image": media(request, e.image), "category": e.kind, "registrationLink": e.registration_link, "isPlaceholder": False}
     if full:
         out["content"] = e.content or e.description
+        out["contentUr"] = e.content_ur or e.description_ur
     return out
 
 
@@ -281,7 +283,8 @@ def faq_out(f):
 
 @urdu
 def merit_out(m, entries=False):
-    out = {"_id": str(m.pk), "title": m.title, "program": {"_id": str(m.program_id), "title": m.program.title, "code": m.program.code},
+    out = {"_id": str(m.pk), "title": m.title,
+           "program": {"_id": str(m.program_id), "title": m.program.title, "titleUr": m.program.title_ur, "code": m.program.code},
            "session": m.session, "round": m.round, "notes": m.notes, "publishedAt": iso(m.published_at)}
     if entries:
         out["entries"] = [{"rank": e.rank, "applicationNumber": e.application_number, "name": e.name, "aggregate": num(e.aggregate)}
@@ -391,7 +394,7 @@ class HomeView(Public):
 
 class ProgramListView(Public):
     def get(self, request):
-        qs = search(programs_qs(), request, ["title", "title_ur", "code", "short_description"])
+        qs = search(programs_qs(), request, ["title", "title_ur", "code", "short_description", "short_description_ur"])
         p = request.query_params
         if p.get("level"):
             qs = qs.filter(level=p["level"])
@@ -425,7 +428,8 @@ class DepartmentListView(Public):
     def get(self, request):
         qs = Department.objects.filter(is_active=True).annotate(n=Count("programs", filter=Q(programs__is_active=True)))
         if request.query_params.get("q"):
-            qs = qs.filter(name__icontains=request.query_params["q"])
+            q = request.query_params["q"]
+            qs = qs.filter(Q(name__icontains=q) | Q(name_ur__icontains=q))
         out = []
         for d in qs:
             row = dept_out(request, d)
@@ -443,6 +447,7 @@ class DepartmentDetailView(Public):
         data["programs"] = [add_urdu({"_id": str(p.pk), "title": p.title, "titleUr": p.title_ur, "slug": p.slug, "level": p.level,
                              "deliveryMode": p.delivery_mode, "duration": p.duration, "shortDescription": p.short_description}, p)
                             for p in d.programs.filter(is_active=True)]
+        data.pop("facultyUr", None)  # "faculty" becomes the member list below; its Urdu text twin no longer matches
         data["faculty"] = [faculty_out(request, f) for f in d.faculty_members.filter(is_active=True)]
         data["galleryItems"] = [gallery_out(request, g) for g in d.gallery_items.filter(is_published=True)]
         return ok(data)
@@ -451,7 +456,7 @@ class DepartmentDetailView(Public):
 class FacultyListView(Public):
     def get(self, request):
         qs = search(Faculty.objects.filter(is_active=True).select_related("department"), request,
-                    ["name", "name_ur", "designation", "specialization"])
+                    ["name", "name_ur", "designation", "designation_ur", "specialization", "specialization_ur"])
         p = request.query_params
         if p.get("department"):
             qs = qs.filter(department_id=p["department"]) if p["department"].isdigit() else qs.filter(department__slug=p["department"])
@@ -471,7 +476,7 @@ class FacultyDetailView(Public):
 
 class NewsListView(Public):
     def get(self, request):
-        qs = search(news_qs(), request, ["title", "excerpt"])
+        qs = search(news_qs(), request, ["title", "title_ur", "excerpt", "excerpt_ur"])
         if request.query_params.get("category"):
             qs = qs.filter(category=request.query_params["category"])
         items, meta = paginate(request, sort(qs, request, {"publishedAt": "published_at", "title": "title"}))
@@ -491,7 +496,7 @@ class NewsDetailView(Public):
 
 class EventListView(Public):
     def get(self, request):
-        qs = search(events_qs(), request, ["title", "description", "location"])
+        qs = search(events_qs(), request, ["title", "title_ur", "description", "description_ur", "location", "location_ur"])
         today = timezone.localdate()
         when = request.query_params.get("when")
         if when == "upcoming":
@@ -516,7 +521,7 @@ class EventDetailView(Public):
 
 class AnnouncementListView(Public):
     def get(self, request):
-        qs = search(announcements_qs(), request, ["title", "content"])
+        qs = search(announcements_qs(), request, ["title", "title_ur", "content", "content_ur"])
         if request.query_params.get("type"):
             qs = qs.filter(type=request.query_params["type"])
         items, meta = paginate(request, qs)
@@ -545,7 +550,7 @@ class GalleryView(Public):
 
 class DocumentListView(Public):
     def get(self, request):
-        qs = search(documents_qs(), request, ["title", "description"])
+        qs = search(documents_qs(), request, ["title", "title_ur", "description", "description_ur"])
         if request.query_params.get("category"):
             qs = qs.filter(category=request.query_params["category"])
         items, meta = paginate(request, sort(qs, request, {"title": "title", "downloads": "downloads"}))
@@ -624,11 +629,11 @@ class SearchView(Public):
             *(hit("department", d, "name", "short_description", f"/departments/{d.slug}")
               for d in Department.objects.filter(is_active=True).filter(has("name", "name_ur", "short_description", "short_description_ur"))[:5]),
             *(hit("faculty", f, "name", "designation", f"/faculty/{f.slug}")
-              for f in Faculty.objects.filter(is_active=True).filter(has("name", "name_ur", "designation", "designation_ur", "specialization"))[:5]),
+              for f in Faculty.objects.filter(is_active=True).filter(has("name", "name_ur", "designation", "designation_ur", "specialization", "specialization_ur"))[:5]),
             *(hit("news", n, "title", "excerpt", f"/news/{n.slug}")
               for n in news_qs().filter(has("title", "title_ur", "excerpt", "excerpt_ur"))[:5]),
             *(hit("event", e, "title", "description", f"/events/{e.slug}")
-              for e in events_qs().filter(has("title", "description"))[:5]),
+              for e in events_qs().filter(has("title", "title_ur", "description", "description_ur"))[:5]),
             *(hit("document", d, "title", "description", request.build_absolute_uri(f"/api/site/public/documents/{d.pk}/download"),
                   external=True)
               for d in documents_qs().filter(has("title", "title_ur", "description", "description_ur"))[:5]),
@@ -830,7 +835,7 @@ class AdmissionSubmitView(PublicForm):
         notify(staff_with(R.ADMISSION_OFFICER, R.PRINCIPAL), f"New online application: {app.full_name}",
                f"{app.application_no} — {program.title}", "/m/admissions", "admission")
         return ok({"applicationNumber": app.application_no, "status": app.status, "program": program.title,
-                   "submittedAt": iso(app.created_at)}, status=201, message="Application submitted successfully")
+                   "programUr": program.title_ur, "submittedAt": iso(app.created_at)}, status=201, message="Application submitted successfully")
 
 
 class AdmissionTrackView(PublicForm):
@@ -847,10 +852,11 @@ class AdmissionTrackView(PublicForm):
                     for h in app.status_history or []] or [{"status": "submitted", "remarks": "Application received", "at": iso(app.created_at)}]
         return ok({
             "applicationNumber": app.application_no, "name": app.full_name,
-            "program": {"_id": str(app.program_id), "title": app.program.title, "code": app.program.code} if app.program else
+            "program": {"_id": str(app.program_id), "title": app.program.title, "titleUr": app.program.title_ur, "code": app.program.code} if app.program else
                        {"title": str(app.department or app.class_level or "")},
             "session": app.session, "shift": app.shift, "aggregate": num(app.aggregate), "status": status,
             "remarks": app.remarks, "submittedAt": iso(app.created_at), "timeline": timeline,
             "documents": [{"type": d.kind, "originalName": d.original_name} for d in app.documents.all()],
-            "merit": {"title": entry.merit_list.title, "round": entry.merit_list.round, "rank": entry.rank} if entry else None,
+            "merit": {"title": entry.merit_list.title, "titleUr": entry.merit_list.title_ur, "round": entry.merit_list.round,
+                      "rank": entry.rank} if entry else None,
         })

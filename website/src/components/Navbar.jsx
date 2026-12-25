@@ -32,8 +32,18 @@ export const NAV = [
   { key: 'contact', to: '/contact' },
 ];
 
+/** English ⇄ اردو switch. Its label names the other language in that language, so it is marked with that lang. */
+export function LanguageSwitch({ className = '', iconClass = 'h-3.5 w-3.5' }) {
+  const { lang, t, toggleLang } = useSite();
+  return (
+    <button type="button" onClick={toggleLang} className={className} title={t('Switch language')}>
+      <Globe className={iconClass} aria-hidden="true" /><span lang={lang === 'ur' ? 'en' : 'ur'}>{t('language')}</span>
+    </button>
+  );
+}
+
 function TopBar({ onSearch }) {
-  const { settings, t, toggleLang } = useSite();
+  const { settings, t } = useSite();
   const phone = settings?.contact?.phones?.find((p) => !isPlaceholderText(p));
   const email = settings?.contact?.emails?.find((e) => !isPlaceholderText(e));
 
@@ -49,7 +59,7 @@ function TopBar({ onSearch }) {
           <Link to="/downloads" className="hover:text-gold-300">{t('downloads')}</Link>
           <Link to="/admissions/track" className="hover:text-gold-300">{t('trackApplication')}</Link>
           <button type="button" onClick={onSearch} className="flex items-center gap-1.5 hover:text-gold-300"><Search className="h-3.5 w-3.5" />{t('search')}</button>
-          <button type="button" onClick={toggleLang} className="flex items-center gap-1.5 hover:text-gold-300" aria-label={t('Switch language')}><Globe className="h-3.5 w-3.5" />{t('language')}</button>
+          <LanguageSwitch className="flex items-center gap-1.5 hover:text-gold-300" />
           <a href={`${PORTAL_URL}/login`} className="flex items-center gap-1.5 hover:text-gold-300"><GraduationCap className="h-3.5 w-3.5" />{t('studentPortal')}</a>
           <a href={`${PORTAL_URL}/login`} className="flex items-center gap-1.5 hover:text-gold-300"><LogIn className="h-3.5 w-3.5" />{t('staffLogin')}</a>
         </div>
@@ -89,7 +99,7 @@ function DesktopItem({ item, t }) {
 }
 
 export default function Navbar() {
-  const { t, toggleLang, settings, isRtl } = useSite();
+  const { t, settings, isRtl } = useSite();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState(null);
@@ -165,7 +175,7 @@ export default function Navbar() {
                   <a href={`${PORTAL_URL}/login`} className="btn-outline">{t('studentPortal')}</a>
                   <a href={`${PORTAL_URL}/login`} className="btn-outline">{t('staffLogin')}</a>
                 </div>
-                <button type="button" onClick={toggleLang} className="btn w-full text-primary-700"><Globe className="h-4 w-4" />{t('language')}</button>
+                <LanguageSwitch className="btn w-full text-primary-700" iconClass="h-4 w-4" />
               </div>
             </motion.aside>
           </motion.div>

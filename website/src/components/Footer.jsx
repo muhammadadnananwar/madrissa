@@ -3,6 +3,7 @@ import { Clock, Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Twitter, You
 import Logo from './Logo';
 import { useSite } from '../context/SiteContext';
 import { PORTAL_URL } from '../services/api';
+import { withCity } from '../utils/format';
 
 export const SOCIAL_ICONS = { facebook: Facebook, instagram: Instagram, twitter: Twitter, youtube: Youtube, linkedin: Linkedin };
 
@@ -58,9 +59,9 @@ export default function Footer() {
         <div className="lg:col-span-2">
           <h3 className="font-sans text-sm font-semibold uppercase tracking-widest text-gold-300">{t('contactUs')}</h3>
           <ul className="mt-5 space-y-4 text-sm text-primary-200">
-            {contact.address && <li className="flex gap-3"><MapPin className="h-4 w-4 shrink-0 text-gold-400" /><span>{contact.address}{contact.city && !String(contact.address).includes(contact.city) ? `, ${contact.city}` : ''}</span></li>}
+            {contact.address && <li className="flex gap-3"><MapPin className="h-4 w-4 shrink-0 text-gold-400" /><span>{withCity(contact.address, contact.city)}</span></li>}
             {contact.phones?.map((p) => <li key={p} className="flex gap-3"><Phone className="h-4 w-4 shrink-0 text-gold-400" /><span dir="ltr">{p}</span></li>)}
-            {contact.emails?.map((e) => <li key={e} className="flex gap-3"><Mail className="h-4 w-4 shrink-0 text-gold-400" /><span className="break-all">{e}</span></li>)}
+            {contact.emails?.map((e) => <li key={e} className="flex gap-3"><Mail className="h-4 w-4 shrink-0 text-gold-400" /><span dir="ltr" className="break-all">{e}</span></li>)}
             {contact.officeHours && <li className="flex gap-3"><Clock className="h-4 w-4 shrink-0 text-gold-400" /><span>{contact.officeHours}</span></li>}
           </ul>
         </div>

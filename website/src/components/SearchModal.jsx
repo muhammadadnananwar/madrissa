@@ -80,7 +80,9 @@ export default function SearchModal({ open, onClose }) {
           </button>
         )}
       </div>
-      <p className="mt-4 text-center text-xs text-slate-400">{t('Tip: press')} <kbd className="rounded border px-1" dir="ltr">Ctrl</kbd> + <kbd className="rounded border px-1">K</kbd> {t('to search from anywhere')}</p>
+      <p className="mt-4 text-center text-xs text-slate-400">
+        {t('Tip: press')} <span dir="ltr"><kbd className="rounded border px-1">Ctrl</kbd> + <kbd className="rounded border px-1">K</kbd></span> {t('to search from anywhere')}
+      </p>
     </Modal>
   );
 }

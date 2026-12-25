@@ -12,7 +12,7 @@ import { useSite } from '../context/SiteContext';
 import { getIcon } from '../utils/icons';
 import { formatDate } from '../utils/format';
 
-function Hero({ settings, t }) {
+function Hero({ settings, t, isRtl }) {
   const hero = settings?.hero || {};
   const quick = [
     { icon: ClipboardCheck, label: t('applyOnline'), to: '/admissions/apply' },
@@ -53,7 +53,7 @@ function Hero({ settings, t }) {
           </motion.div>
         </div>
 
-        <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.6, duration: 0.7 }} className="lg:col-span-5 lg:ps-8">
+        <motion.div initial={{ opacity: 0, x: isRtl ? -40 : 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.6, duration: 0.7 }} className="lg:col-span-5 lg:ps-8">
           <div className="rounded-3xl border border-white/15 bg-white/10 p-6 shadow-2xl backdrop-blur-xl">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-300">{t('Quick Access')}</p>
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -88,7 +88,7 @@ function AnnouncementTicker({ items }) {
           <Megaphone className="h-4 w-4 text-gold-300" /> <span className="hidden sm:inline">{t('announcements')}</span>
         </Link>
         <div className="relative flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)]">
-          <div className="flex w-max animate-marquee gap-10 hover:[animation-play-state:paused]">
+          <div className="flex w-max gap-10 hover:[animation-play-state:paused] ltr:animate-marquee rtl:animate-marquee-rtl">
             {loop.map((a, i) => (
               <Link key={`${a._id}-${i}`} to={a.link?.startsWith('/') ? a.link : '/news-events?tab=announcements'} className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-700 hover:text-primary-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-gold-500" />
@@ -279,7 +279,7 @@ function Testimonials({ items, t }) {
         <div className="relative min-h-64">
           <AnimatePresence mode="wait">
             <motion.figure key={item._id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5 }}>
-              <Quote className="mx-auto h-10 w-10 text-gold-400" />
+              <Quote className="mx-auto h-10 w-10 text-gold-400 rtl:-scale-x-100" />
               <blockquote className="mt-6 font-display text-2xl leading-relaxed text-primary-900 sm:text-3xl">“{item.quote}”</blockquote>
               <figcaption className="mt-8 flex flex-col items-center gap-3">
                 <Img src={item.photo} alt={item.name} className="h-14 w-14 rounded-full object-cover" fallbackClass="rounded-full" />
@@ -307,13 +307,13 @@ function Testimonials({ items, t }) {
 }
 
 export default function Home() {
-  const { settings, t } = useSite();
+  const { settings, t, isRtl } = useSite();
   const { data, loading, error, reload } = useFetch('/public/home');
 
   return (
     <>
       <Seo description={settings?.seo?.defaultDescription} />
-      <Hero settings={settings} t={t} />
+      <Hero settings={settings} t={t} isRtl={isRtl} />
       <AnnouncementTicker items={data?.announcements} />
       <Stats stats={settings?.stats} />
       <Intro settings={settings} t={t} />

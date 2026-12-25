@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ImageOff, Inbox, Loader2, RefreshCw, X } from 'lucide-react';
@@ -10,6 +10,19 @@ import { useSite } from '../../context/SiteContext';
 function useT() {
   const site = useSite();
   return site?.t || ((s) => s);
+}
+
+/**
+ * A whole translated sentence whose {placeholders} are React nodes, so the word order follows the language:
+ *   <Phrase text="Showing {from}–{to} of {total}" values={{ from: <b>1</b>, ... }} />
+ */
+export function Phrase({ text, values = {} }) {
+  const t = useT();
+  return String(t(text)).split(/(\{\w+\})/).map((part, i) => {
+    const m = /^\{(\w+)\}$/.exec(part);
+    // eslint-disable-next-line react/no-array-index-key
+    return <Fragment key={i}>{m && m[1] in values ? values[m[1]] : part}</Fragment>;
+  });
 }
 
 /* ------------------------------- Feedback ------------------------------- */
@@ -184,7 +197,7 @@ export function Pagination({ meta, onChange }) {
   for (let i = Math.max(1, page - 2); i <= Math.min(pages, page + 2); i += 1) nums.push(i);
   return (
     <nav className="mt-8 flex flex-col items-center justify-between gap-3 sm:flex-row" aria-label={t('Pagination')}>
-      <p className="text-sm text-slate-500">{t('Showing')} <b>{from}</b>–<b>{to}</b> {t('of')} <b>{total}</b></p>
+      <p className="text-sm text-slate-500"><Phrase text="Showing {from}–{to} of {total}" values={{ from: <b>{from}</b>, to: <b>{to}</b>, total: <b>{total}</b> }} /></p>
       <div className="flex items-center gap-1">
         <button type="button" className="btn-icon disabled:opacity-40" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label={t('Previous')}>
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />

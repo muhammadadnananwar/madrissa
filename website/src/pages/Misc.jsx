@@ -4,7 +4,7 @@ import { ArrowLeft, File, Search as SearchIcon } from 'lucide-react';
 import Seo from '../components/Seo';
 import { PageHero } from '../components/common';
 import { resultHref, TYPE_ICONS } from '../components/SearchModal';
-import { AsyncBlock, ErrorState, PageLoader, RichText, Tabs } from '../components/ui';
+import { AsyncBlock, ErrorState, PageLoader, Phrase, RichText, Tabs } from '../components/ui';
 import { useFetch } from '../hooks/useFetch';
 import { useSite } from '../context/SiteContext';
 import { formatDate, titleCase } from '../utils/format';
@@ -37,7 +37,7 @@ export function SearchPage() {
           {q.length < 2 ? <p className="text-center text-slate-500">{t('Type at least 2 characters to search.')}</p> : (
             <AsyncBlock loading={loading} error={error} onRetry={reload} empty={!data?.results?.length}
               emptyProps={{ icon: SearchIcon, title: t('No results for “{q}”', { q }), description: t('Try different keywords or browse our programs.') }}>
-              <p className="mb-4 text-sm text-slate-500">{data?.total} results for <b>“{q}”</b></p>
+              <p className="mb-4 text-sm text-slate-500"><Phrase text="{n} results for {q}" values={{ n: data?.total, q: <b>“{q}”</b> }} /></p>
               {types.length > 1 && <Tabs className="mb-6" value={type} onChange={setType} tabs={[{ value: '', label: t('all') }, ...types.map((x) => ({ value: x, label: t(x) }))]} />}
               <div className="space-y-3">
                 {results.map((r, i) => {
@@ -48,7 +48,7 @@ export function SearchPage() {
                     <button key={i} type="button" onClick={onClick} className="card card-hover flex w-full items-start gap-4 p-5 text-start">
                       <span className="rounded-xl bg-primary-50 p-3 text-primary-700"><Icon className="h-5 w-5" /></span>
                       <span className="min-w-0">
-                        <span className="badge bg-gold-50 capitalize text-gold-700">{r.type}</span>
+                        <span className="badge bg-gold-50 capitalize text-gold-700">{t(r.type)}</span>
                         <span className="mt-1 block font-semibold text-primary-900">{r.title}</span>
                         {r.description && <span className="mt-1 line-clamp-2 block text-sm text-slate-600">{r.description}</span>}
                       </span>
@@ -68,14 +68,15 @@ export function SearchPage() {
 export function PageView({ slug: slugProp }) {
   const params = useParams();
   const slug = slugProp || params.slug;
-  const { t } = useSite();
+  const { t, lang } = useSite();
   const { data, loading, error, status, reload } = useFetch(`/public/pages/${slug}`);
   if (loading && !data) return <PageLoader className="min-h-[60vh]" />;
   if (status === 404) return <NotFound />;
   if (error) return <ErrorState message={error} onRetry={reload} className="min-h-[60vh]" />;
   return (
     <>
-      <Seo title={data.title} description={data.metaDescription || data.summary} />
+      {/* the meta description is English-only: the Urdu page describes itself with its Urdu summary */}
+      <Seo title={data.title} description={(lang === 'ur' ? '' : data.metaDescription) || data.summary} />
       <PageHero title={data.title} subtitle={data.summary} crumbs={[{ label: data.title }]} />
       <section className="section bg-white">
         <div className="container-x max-w-3xl">

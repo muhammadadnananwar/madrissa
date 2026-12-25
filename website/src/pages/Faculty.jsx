@@ -65,7 +65,7 @@ export function FacultyProfile() {
             <p className="font-medium text-gold-600">{m.designation}</p>
             {m.department && <Link to={`/departments/${m.department.slug}`} className="mt-1 block text-sm text-primary-700 hover:underline">{m.department.name}</Link>}
             <PlaceholderBadge show={m.isPlaceholder} className="mt-3" />
-            {m.email && <a href={`mailto:${m.email}`} className="btn-outline mt-6 w-full"><Mail className="h-4 w-4" />{m.email}</a>}
+            {m.email && <a href={`mailto:${m.email}`} className="btn-outline mt-6 w-full"><Mail className="h-4 w-4 shrink-0" /><span dir="ltr" className="break-all">{m.email}</span></a>}
           </aside>
           <div className="space-y-6 lg:col-span-2">
             {m.bio && <Reveal className="card p-8"><h2 className="font-sans text-xl font-semibold">{t('Biography')}</h2><RichText text={m.bio} className="mt-4" /></Reveal>}

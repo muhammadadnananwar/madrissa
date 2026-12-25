@@ -1,31 +1,79 @@
-let LOCALE = 'en-GB';
-let LANG = 'en';
-/** Called by SiteContext when the language changes: dates/months in Urdu or English. */
-export const setFormatLang = (lang) => { LANG = lang; LOCALE = lang === 'ur' ? 'ur-PK' : 'en-GB'; };
-export const currentLocale = () => LOCALE;
+import { getCurrentLang } from './i18n';
+
+/* Dates, times and money in the site's current language (set by SiteProvider before anything renders). */
+const isUrdu = () => getCurrentLang() === 'ur';
+export const currentLocale = () => (isUrdu() ? 'ur-PK' : 'en-GB');
+
+const valid = (d) => {
+  if (!d) return null;
+  const date = new Date(d);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
 
 export const formatDate = (d, opts = { day: 'numeric', month: 'short', year: 'numeric' }) => {
-  if (!d) return '—';
-  const date = new Date(d);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString(LOCALE, opts);
+  const date = valid(d);
+  return date ? date.toLocaleDateString(currentLocale(), opts) : '—';
+};
+
+/** Clock time: "10:30" in English, "10:30 صبح" in Urdu (Urdu day periods instead of AM/PM). */
+const TIME_OPTS = () => (isUrdu() ? { hour: 'numeric', minute: '2-digit', dayPeriod: 'short' } : { hour: '2-digit', minute: '2-digit' });
+
+export const formatTime = (d) => {
+  const date = valid(d);
+  return date ? date.toLocaleTimeString(currentLocale(), TIME_OPTS()) : '—';
 };
 
 export const formatDateTime = (d) => {
-  if (!d) return '—';
-  const date = new Date(d);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const date = valid(d);
+  return date ? `${formatDate(date)}${isUrdu() ? '،' : ','} ${formatTime(date)}` : '—';
+};
+
+/** Month name ("Dec" / "دسمبر"), or month and year with { year: true }. */
+export const formatMonth = (d, { long = false, year = false } = {}) => {
+  const date = valid(d);
+  return date ? date.toLocaleDateString(currentLocale(), { month: long ? 'long' : 'short', ...(year ? { year: 'numeric' } : {}) }) : '';
 };
 
 export const formatMoney = (n, currency = 'PKR') => {
-  if (n === null || n === undefined || n === '') return LANG === 'ur' ? 'بعد میں اعلان ہوگا' : 'To be announced';
-  return `${LANG === 'ur' && currency === 'PKR' ? 'روپے' : currency} ${Number(n).toLocaleString('en-PK')}`;
+  if (n === null || n === undefined || n === '') return isUrdu() ? 'بعد میں اعلان ہوگا' : 'To be announced';
+  return `${isUrdu() && currency === 'PKR' ? 'روپے' : currency} ${Number(n).toLocaleString('en-PK')}`;
 };
+
+/** File size in the site's language: "1.2 MB" / "1.2 ایم بی". */
+export const formatFileSize = (bytes) => {
+  const mb = bytes > 1048576;
+  const n = mb ? (bytes / 1048576).toFixed(1) : Math.ceil(bytes / 1024);
+  if (isUrdu()) return `${n} ${mb ? 'ایم بی' : 'کے بی'}`;
+  return `${n} ${mb ? 'MB' : 'KB'}`;
+};
+
+/** "a, b, c" with the comma of the site's language (Urdu uses "،"); empty parts are skipped. */
+export const joinList = (parts) => parts.filter(Boolean).join(isUrdu() ? '، ' : ', ');
+
+/** Google Maps pages and embeds in the site's language (only google.com/maps links are touched). */
+export const mapsInLang = (url) => {
+  if (!url || !/^https:\/\/(www\.)?google\.[a-z.]+\/maps/.test(url)) return url;
+  try {
+    const u = new URL(url);
+    u.searchParams.set('hl', getCurrentLang());
+    return u.toString();
+  } catch {
+    return url;
+  }
+};
+
+/** Address with its city, without repeating the city when the address already names it. */
+export const withCity = (address, city) => joinList([address, city && !String(address || '').toLowerCase().includes(String(city).toLowerCase()) ? city : '']);
 
 export const titleCase = (s = '') => String(s).replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
+/** English name of a category / kind code from the API, ready for t(): "ptm" → "Parent-teacher meeting". */
+const CATEGORY_LABELS = { islamic: 'Islamic occasion', ptm: 'Parent-teacher meeting' };
+export const categoryLabel = (code) => CATEGORY_LABELS[code] || titleCase(code);
+
 export const timeAgo = (d) => {
   const diff = (Date.now() - new Date(d).getTime()) / 1000;
-  const ur = LANG === 'ur';
+  const ur = isUrdu();
   if (diff < 60) return ur ? 'ابھی ابھی' : 'just now';
   if (diff < 3600) return ur ? `${Math.floor(diff / 60)} منٹ پہلے` : `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return ur ? `${Math.floor(diff / 3600)} گھنٹے پہلے` : `${Math.floor(diff / 3600)}h ago`;
@@ -39,7 +87,8 @@ export const toDateInput = (d) => {
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
 };
 
-export const isPlaceholderText = (s) => typeof s === 'string' && /\[(Placeholder|Sample)\]/.test(s);
+/** Sample text from the seed data, in either language ("[Placeholder]" / "[عارضی متن]", "[Sample]" / "[نمونہ]"). */
+export const isPlaceholderText = (s) => typeof s === 'string' && /\[(Placeholder|Sample|عارضی متن|نمونہ)\]/.test(s);
 
 /** Gets a nested value: get(obj, 'fee.tuitionPerSemester') */
 export const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);

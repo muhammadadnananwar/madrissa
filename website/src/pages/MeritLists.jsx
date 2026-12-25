@@ -24,11 +24,11 @@ export function MeritListIndex() {
               {data?.map((m, i) => (
                 <Reveal key={m._id} delay={i * 0.05}>
                   <Link to={`/admissions/merit-lists/${m._id}`} className="card card-hover flex h-full flex-col p-7">
-                    <span className="badge w-fit bg-gold-50 text-gold-700">Round {m.round}</span>
+                    <span className="badge w-fit bg-gold-50 text-gold-700">{t('Round {n}', { n: m.round })}</span>
                     <h3 className="mt-4 font-sans text-lg font-semibold text-primary-900">{m.title}</h3>
                     <p className="mt-1 text-sm text-slate-600">{m.program?.title} · {m.session}</p>
                     <div className="mt-auto flex items-center justify-between pt-6 text-sm text-slate-500">
-                      <span>{m.count} candidates · {formatDate(m.publishedAt)}</span>
+                      <span>{t('{n} candidates', { n: m.count })} · {formatDate(m.publishedAt)}</span>
                       <ArrowRight className="h-4 w-4 text-gold-500 rtl:rotate-180" />
                     </div>
                   </Link>

@@ -92,6 +92,8 @@ export function buildForm(fields: FieldMeta[], values: Record<string, any> = {},
     let getter: () => any;
     let isFile = false;
     const full = ["text", "json", "m2m"].includes(f.type);
+    // Urdu twins of website content (title_ur, address_ur…) are typed right-to-left in the Urdu font
+    const urdu = /_ur$/.test(f.name) ? { class: "ar", dir: "rtl", lang: "ur" } : {};
     switch (f.type) {
       case "boolean": {
         const cb = h("input", { type: "checkbox", id, checked: !!v });
@@ -124,7 +126,7 @@ export function buildForm(fields: FieldMeta[], values: Record<string, any> = {},
         break;
       }
       case "text": {
-        const t = h("textarea", { id, required: !!f.required }, v ?? "");
+        const t = h("textarea", { id, required: !!f.required, ...urdu }, v ?? "");
         input = t;
         getter = () => t.value;
         break;
@@ -159,7 +161,7 @@ export function buildForm(fields: FieldMeta[], values: Record<string, any> = {},
       default: {
         const type = ({ date: "date", datetime: "datetime-local", time: "time", integer: "number", decimal: "number", email: "email", url: "url" } as any)[f.type] || "text";
         const val = f.type === "datetime" ? toLocalInput(v) : f.type === "time" ? String(v ?? "").slice(0, 5) : v ?? "";
-        const i = h("input", { id, type, value: val, required: !!f.required && !(opts.editing && f.name === "password"), step: f.type === "decimal" ? "any" : undefined });
+        const i = h("input", { id, type, value: val, required: !!f.required && !(opts.editing && f.name === "password"), step: f.type === "decimal" ? "any" : undefined, ...(type === "text" ? urdu : {}) });
         input = i;
         getter = () => {
           if (i.value === "") return ["string", "email", "url"].includes(f.type) ? "" : null;

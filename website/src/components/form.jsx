@@ -1,6 +1,7 @@
 import { forwardRef, useId } from 'react';
 import { FileText, UploadCloud, X } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
+import { formatFileSize } from '../utils/format';
 
 /** Label + control + error/hint wrapper with proper aria wiring. */
 export function Field({ label, error, hint, required, children, className = '', id: idProp }) {
@@ -20,11 +21,17 @@ export function Field({ label, error, hint, required, children, className = '', 
   );
 }
 
-export const Input = forwardRef(({ label, error, hint, className = '', required, ...props }, ref) => (
-  <Field label={label} error={error} hint={hint} required={required} className={className}>
-    {(a11y) => <input ref={ref} {...a11y} {...props} className={`input ${error ? 'input-error' : ''}`} />}
-  </Field>
-));
+/** Numbers, phones, e-mails, dates and links are typed left to right even on the Urdu (RTL) site (still right-aligned there). */
+const LTR_TYPES = ['email', 'tel', 'number', 'url', 'date', 'datetime-local', 'time'];
+
+export const Input = forwardRef(({ label, error, hint, className = '', required, ...props }, ref) => {
+  const ltr = props.dir === 'ltr' || LTR_TYPES.includes(props.type) || props.inputMode === 'numeric';
+  return (
+    <Field label={label} error={error} hint={hint} required={required} className={className}>
+      {(a11y) => <input ref={ref} dir={ltr ? 'ltr' : undefined} {...a11y} {...props} className={`input ${ltr ? 'rtl:text-right' : ''} ${error ? 'input-error' : ''}`} />}
+    </Field>
+  );
+});
 Input.displayName = 'Input';
 
 export const Textarea = forwardRef(({ label, error, hint, className = '', required, rows = 4, ...props }, ref) => (
@@ -62,8 +69,6 @@ export function Checkbox({ label, checked, onChange, description, name }) {
   );
 }
 
-const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.ceil(b / 1024)} KB`);
-
 /** Drop-zone style file picker (controlled; value is a File or null). */
 export function FileDrop({ label, file, onChange, accept = '.pdf,.jpg,.jpeg,.png', error, required, hint, maxMb = 5 }) {
   const id = useId();
@@ -81,7 +86,7 @@ export function FileDrop({ label, file, onChange, accept = '.pdf,.jpg,.jpeg,.png
           <FileText className="h-5 w-5 shrink-0 text-primary-600" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-primary-900">{file.name}</p>
-            <p className="text-xs text-slate-500">{fmtSize(file.size)}</p>
+            <p className="text-xs text-slate-500">{formatFileSize(file.size)}</p>
           </div>
           <button type="button" onClick={() => onChange(null, null)} className="btn-icon h-8 w-8" aria-label={`${t('Remove')} ${label}`}><X className="h-4 w-4" /></button>
         </div>

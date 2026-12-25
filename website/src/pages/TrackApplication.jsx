@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Award, CheckCircle2, Circle, FileText, Search } from 'lucide-react';
 import Seo from '../components/Seo';
-import { useSite } from '../context/SiteContext';
+import { localize, useSite } from '../context/SiteContext';
 import { PageHero } from '../components/common';
 import { Input } from '../components/form';
-import { Spinner, StatusBadge } from '../components/ui';
+import { Phrase, Spinner, StatusBadge } from '../components/ui';
 import api, { errorMessage } from '../services/api';
 import { formatDate, formatDateTime, titleCase } from '../utils/format';
 
@@ -21,10 +21,25 @@ const STATUS_HELP = {
   enrolled: 'You have been enrolled. Check your email for student portal credentials.',
 };
 
+/** Short names of the uploaded document kinds (AdmissionDocument.Kind on the server). */
+const DOC_LABELS = {
+  photo: 'Photograph',
+  cnic: 'CNIC / B-Form',
+  guardianCnic: 'Guardian CNIC',
+  certificates: 'Certificates',
+  matric: 'Matric',
+  intermediate: 'Intermediate',
+  bachelor: 'Bachelor',
+  domicile: 'Domicile',
+  other: 'Other',
+};
+
 export default function TrackApplication() {
-  const { t } = useSite();
+  const { t, lang } = useSite();
   const [form, setForm] = useState({ applicationNumber: '', cnic: '' });
-  const [result, setResult] = useState(null);
+  const [raw, setResult] = useState(null);
+  // kept as the server sent it, so a language switch re-picks the English or Urdu program / merit list title
+  const result = raw && localize(raw, lang);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -32,7 +47,7 @@ export default function TrackApplication() {
     e.preventDefault();
     setError('');
     if (!form.applicationNumber.trim() || form.cnic.replace(/\D/g, '').length !== 13) {
-      setError('Enter your application number and the 13-digit CNIC / B-Form number used in the application.');
+      setError(t('Enter your application number and the 13-digit CNIC / B-Form number used in the application.'));
       return;
     }
     setLoading(true);
@@ -55,7 +70,7 @@ export default function TrackApplication() {
       <section className="section bg-surface pt-12">
         <div className="container-x grid gap-8 lg:grid-cols-5">
           <form onSubmit={submit} className="card h-fit space-y-5 p-8 lg:col-span-2" noValidate>
-            <Input label={t('Application number')} required placeholder="UMS-2026-XXXXXX" value={form.applicationNumber}
+            <Input label={t('Application number')} required placeholder="UMS-2026-XXXXXX" dir="ltr" autoComplete="off" value={form.applicationNumber}
               onChange={(e) => setForm((f) => ({ ...f, applicationNumber: e.target.value.toUpperCase() }))} />
             <Input label={t('CNIC / B-Form number')} required placeholder="3520212345671" inputMode="numeric" value={form.cnic}
               onChange={(e) => setForm((f) => ({ ...f, cnic: e.target.value }))} />
@@ -63,16 +78,16 @@ export default function TrackApplication() {
             <button type="submit" className="btn-primary w-full" disabled={loading}>
               {loading ? <Spinner className="h-4 w-4" /> : <Search className="h-4 w-4" />} {t('Check status')}
             </button>
-            <p className="text-xs text-slate-500">{t('Lost your application number?')} <Link to="/contact" className="font-semibold text-primary-700">{t('Contact the admissions office')}</Link>.</p>
+            <p className="text-xs text-slate-500"><Phrase text="Lost your application number? {link}." values={{ link: <Link to="/contact" className="font-semibold text-primary-700">{t('Contact the admissions office')}</Link> }} /></p>
           </form>
 
           <div className="lg:col-span-3">
             {result ? (
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card overflow-hidden">
                 <div className="bg-primary-900 p-8 text-white">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-gold-300">{t('Application')} {result.applicationNumber}</p>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-gold-300">{t('Application')} <span dir="ltr">{result.applicationNumber}</span></p>
                   <h2 className="mt-2 text-3xl font-bold text-white">{result.name}</h2>
-                  <p className="mt-1 text-primary-100">{result.program?.title} · {result.session}</p>
+                  <p className="mt-1 text-primary-100">{[result.program?.title, result.session].filter(Boolean).join(' · ')}</p>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <StatusBadge status={result.status} />
                     {result.aggregate != null && <span className="text-sm text-primary-100">{t('Aggregate:')} <b className="text-white">{result.aggregate}%</b></span>}
@@ -95,9 +110,9 @@ export default function TrackApplication() {
                         <li key={i} className="flex gap-3">
                           {i === result.timeline.length - 1 ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary-600" /> : <Circle className="h-5 w-5 shrink-0 text-slate-300" />}
                           <div>
-                            <p className="font-medium text-primary-900">{titleCase(h.status)}</p>
+                            <p className="font-medium text-primary-900">{t(titleCase(h.status))}</p>
                             <p className="text-xs text-slate-500">{formatDateTime(h.at)}</p>
-                            {h.remarks && <p className="text-sm text-slate-600">{h.remarks}</p>}
+                            {h.remarks && <p className="text-sm text-slate-600">{t(h.remarks)}</p>}
                           </div>
                         </li>
                       ))}
@@ -108,7 +123,7 @@ export default function TrackApplication() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       {result.documents.length ? result.documents.map((d, i) => (
                         // eslint-disable-next-line react/no-array-index-key
-                        <span key={i} className="badge bg-slate-100 text-slate-700"><FileText className="h-3.5 w-3.5" />{t(titleCase(d.type))}</span>
+                        <span key={i} className="badge bg-slate-100 text-slate-700"><FileText className="h-3.5 w-3.5" />{t(DOC_LABELS[d.type] || titleCase(d.type))}</span>
                       )) : <span className="text-sm text-slate-500">{t('No documents on file')}</span>}
                     </div>
                   </div>
@@ -119,7 +134,7 @@ export default function TrackApplication() {
               <div className="card flex h-full min-h-72 flex-col items-center justify-center p-10 text-center">
                 <Search className="h-10 w-10 text-primary-200" />
                 <p className="mt-4 font-semibold text-primary-900">{t('Your application status will appear here')}</p>
-                <p className="mt-1 max-w-sm text-sm text-slate-500">{t('Haven’t applied yet?')} <Link to="/admissions/apply" className="font-semibold text-primary-700">{t('Start your application')}</Link>.</p>
+                <p className="mt-1 max-w-sm text-sm text-slate-500"><Phrase text="Haven’t applied yet? {link}." values={{ link: <Link to="/admissions/apply" className="font-semibold text-primary-700">{t('Start your application')}</Link> }} /></p>
               </div>
             )}
           </div>

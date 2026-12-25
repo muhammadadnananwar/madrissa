@@ -34,7 +34,7 @@ export function DepartmentList() {
                       <p className="mt-2 line-clamp-3 text-sm text-slate-600">{d.shortDescription}</p>
                       <div className="mt-auto flex items-center justify-between pt-5 text-sm">
                         <span className="flex items-center gap-1.5 text-slate-500"><BookOpen className="h-4 w-4" />{t('{n} programs', { n: d.programCount })}</span>
-                        <ArrowRight className="h-5 w-5 text-gold-500 transition group-hover:translate-x-1 rtl:rotate-180" />
+                        <ArrowRight className="h-5 w-5 text-gold-500 transition rtl:rotate-180 ltr:group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
                       </div>
                     </div>
                   </Link>
@@ -63,8 +63,8 @@ export function DepartmentDetail() {
       <Seo title={d.name} description={d.shortDescription} image={d.image} />
       <PageHero title={d.name} subtitle={d.shortDescription} image={d.image} crumbs={[{ label: t('departments'), to: '/departments' }, { label: d.name }]}>
         <div className="mt-6 flex flex-wrap gap-3 text-sm text-primary-100">
-          {d.contactEmail && <a href={`mailto:${d.contactEmail}`} className="flex items-center gap-2 hover:text-gold-300"><Mail className="h-4 w-4" />{d.contactEmail}</a>}
-          {d.contactPhone && <span className="flex items-center gap-2"><Phone className="h-4 w-4" />{d.contactPhone}</span>}
+          {d.contactEmail && <a href={`mailto:${d.contactEmail}`} className="flex items-center gap-2 hover:text-gold-300"><Mail className="h-4 w-4 shrink-0" /><span dir="ltr" className="break-all">{d.contactEmail}</span></a>}
+          {d.contactPhone && <span className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" /><span dir="ltr">{d.contactPhone}</span></span>}
           <PlaceholderBadge show={d.isPlaceholder} />
         </div>
       </PageHero>

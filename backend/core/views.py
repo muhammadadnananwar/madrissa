@@ -117,8 +117,12 @@ class InstitutionView(APIView):
 
 class DashboardView(APIView):
     def get(self, request):
+        from mobile.auth import is_app_token
+        from mobile.services import app_dashboard
+
         from .dashboard import build_dashboard
-        return Response(build_dashboard(request))
+        data = build_dashboard(request)
+        return Response(app_dashboard(request.user, data) if is_app_token(request.auth) else data)
 
 
 class BranchViewSet(BaseModelViewSet):

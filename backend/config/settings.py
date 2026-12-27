@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "communication",
     "website",
     "cms",
+    "mobile",
 ]
 
 MIDDLEWARE = [
@@ -145,7 +146,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # JWT login; app sessions are also limited to the modules the super admin switched on (see mobile/)
+        "mobile.auth.SessionAwareJWTAuthentication",
             ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardPagination",

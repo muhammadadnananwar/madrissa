@@ -14,7 +14,7 @@ admin.site.site_header = "University of Muhammadia Saifia"
 admin.site.site_title = "Madrasa Admin"
 
 API_APPS = ["core", "accounts", "academics", "people", "attendance", "leaves", "lms", "liveclasses", "exams", "hifz",
-            "finance", "library", "hostel", "transport", "inventory", "communication", "website", "cms"]
+            "finance", "library", "hostel", "transport", "inventory", "communication", "website", "cms", "mobile"]
 
 urlpatterns = [
     path("healthz", lambda request: JsonResponse({"status": "ok"})),  # deploy health check

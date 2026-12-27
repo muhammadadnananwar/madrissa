@@ -1,0 +1,79 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+// Reads mobile/.env (API_URL). Another file can be chosen with ENVFILE=.env.production
+apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
+
+// https://reactnative.dev/docs/react-native-gradle-plugin
+react {
+    autolinkLibrariesWithApp()
+}
+
+def apiUrl = project.env.get("API_URL")
+def buildsRelease = gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }
+if (buildsRelease && !apiUrl) {
+    throw new GradleException("API_URL is missing. Copy mobile/.env.example to mobile/.env and set the address of the backend.")
+}
+
+// Your own release key: create android/keystore.properties (see README.md). Without it the
+// release build is signed with the shared debug key, which app stores do not accept.
+def keystoreFile = rootProject.file("keystore.properties")
+def keystore = new Properties()
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystore.load(it) }
+}
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdkVersion
+
+    namespace "com.muhammadiasaifia.portal"
+    defaultConfig {
+        applicationId "com.muhammadiasaifia.portal"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0.0"
+        // Plain http is refused by the app unless the backend address itself is http:// (testing on a local network)
+        manifestPlaceholders = [allowPlainHttp: (apiUrl ?: "").startsWith("http://").toString()]
+    }
+    buildFeatures {
+        buildConfig true
+        resValues true
+    }
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        if (keystoreFile.exists()) {
+            release {
+                storeFile rootProject.file(keystore["storeFile"])
+                storePassword keystore["storePassword"]
+                keyAlias keystore["keyAlias"]
+                keyPassword keystore["keyPassword"]
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+            manifestPlaceholders = [allowPlainHttp: "true"] // the Metro bundler is served over http
+        }
+        release {
+            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+}
+
+dependencies {
+    // The version of react-native is set by the React Native Gradle Plugin
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
+}

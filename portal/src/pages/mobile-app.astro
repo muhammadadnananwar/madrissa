@@ -1,0 +1,133 @@
+---
+import Portal from "../layouts/Portal.astro";
+---
+<Portal title="Mobile app">
+  <div class="page-head">
+    <div><h1>Mobile app</h1><p>Choose the modules people see in the mobile app.</p></div>
+    <div class="row"><strong id="count"></strong><button class="btn" id="reset">Reset to recommended</button></div>
+  </div>
+  <div class="alert">
+    A switch works at once for everyone who has the module, also in apps that are already open. It changes the app only: the portal
+    stays as it is, and nobody gets a module their role does not have here.
+  </div>
+  <div class="card flush" style="margin-bottom:1rem">
+    <div class="toolbar" style="border-bottom:0">
+      <input type="search" id="q" placeholder="Search modules…" aria-label="Search modules" />
+      <select id="show" aria-label="Show">
+        <option value="">All modules</option><option value="on">On in the app</option><option value="off">Off</option>
+        <option value="changed">Changed from the recommendation</option>
+      </select>
+    </div>
+  </div>
+  <div id="root"><div class="spinner"></div></div>
+  <script>
+    import { ApiError, get, patch, post } from "../lib/api";
+    import { iconSvg } from "../lib/icons";
+    import { ready } from "../lib/shell";
+    import { $, clear, confirmDialog, empty, h, toast, toastError } from "../lib/ui";
+
+    type Module = { key: string; label: string; icon: string; description: string; audience: string[]; recommended: boolean; enabled: boolean };
+    type Group = { group: string; modules: Module[] };
+
+    const root = $("#root");
+    const search = $<HTMLInputElement>("#q");
+    const show = $<HTMLSelectElement>("#show");
+    const reset = $<HTMLButtonElement>("#reset");
+    const opened = new Map<string, boolean>(); // groups the user opened or closed by hand
+    let groups: Group[] = [];
+
+    const on = (list: Module[]) => list.filter((m) => m.enabled).length;
+
+    function counts() {
+      const all = groups.flatMap((g) => g.modules);
+      $("#count").textContent = `${on(all)} of ${all.length} on`;
+      reset.disabled = all.every((m) => m.enabled === m.recommended);
+      for (const g of groups) {
+        const el = root.querySelector(`[data-group="${g.group}"] .muted`);
+        if (el) el.textContent = `${on(g.modules)} of ${g.modules.length} on`;
+      }
+    }
+
+    function row(m: Module) {
+      const badges = h("span", { class: "row", style: { gap: ".35rem" } });
+      const input = h("input", { type: "checkbox", role: "switch", "aria-label": `${m.label} in the mobile app`, checked: m.enabled });
+      const el = h("div", { class: "mod-row" },
+        h("span", { class: "ico", html: iconSvg(m.icon) }),
+        h("div", {},
+          h("div", { class: "name" }, m.label, badges),
+          m.description ? h("div", { class: "small", style: { color: "var(--text-2)" } }, m.description) : null,
+          h("div", { class: "muted small" }, `For: ${m.audience.join(", ")}`)),
+        h("label", { class: "switch" }, input, h("i", {})));
+      const paint = () => {
+        input.checked = m.enabled;
+        el.classList.toggle("on", m.enabled);
+        clear(badges, m.recommended ? h("span", { class: "badge good" }, "Recommended") : null,
+          m.enabled !== m.recommended ? h("span", { class: "badge warn" }, m.enabled ? "Switched on by you" : "Switched off by you") : null);
+      };
+      input.addEventListener("change", async () => {
+        m.enabled = input.checked;
+        paint();
+        counts();
+        input.disabled = true;
+        try {
+          await patch("mobile/settings/", { modules: { [m.key]: m.enabled } });
+          toast(`${m.label} is ${m.enabled ? "now shown" : "no longer shown"} in the app.`);
+        } catch (e) {
+          m.enabled = !m.enabled; // not saved: put the switch back
+          paint();
+          counts();
+          toastError(e);
+        } finally {
+          input.disabled = false;
+          input.focus();
+        }
+      });
+      paint();
+      return el;
+    }
+
+    function render() {
+      const q = search.value.trim().toLowerCase();
+      const filtering = !!q || !!show.value;
+      const wanted = (m: Module) =>
+        (!q || `${m.label} ${m.description} ${m.audience.join(" ")}`.toLowerCase().includes(q)) &&
+        (show.value === "on" ? m.enabled : show.value === "off" ? !m.enabled : show.value === "changed" ? m.enabled !== m.recommended : true);
+      const cards = groups.map((g) => {
+        const list = g.modules.filter((m) => wanted(m) || (q && g.group.toLowerCase().includes(q) && !show.value));
+        if (!list.length) return null;
+        // groups with nothing switched on start closed, so the modules in use stay easy to scan
+        const el = h("details", { class: "card flush mod-group", dataset: { group: g.group } },
+          h("summary", {}, g.group, h("span", { class: "muted small" })), list.map(row));
+        el.open = filtering || (opened.get(g.group) ?? on(g.modules) > 0);
+        el.addEventListener("toggle", () => { if (!search.value.trim() && !show.value) opened.set(g.group, el.open); });
+        return el;
+      }).filter(Boolean);
+      clear(root, cards.length ? cards : h("div", { class: "card" }, empty(show.value === "changed" && !q ? "Everything is as recommended." : "No matching modules.")));
+      counts();
+    }
+
+    ready.then(async () => {
+      try {
+        groups = (await get("mobile/settings/")).groups;
+      } catch (e) {
+        reset.disabled = true;
+        clear(root, h("div", { class: "alert bad" }, e instanceof ApiError && e.status === 403 ? "Only the super admin can change the mobile app." : (e as any).message));
+        return;
+      }
+      render();
+      search.addEventListener("input", render);
+      show.addEventListener("change", render);
+      reset.addEventListener("click", async () => {
+        if (!(await confirmDialog("Put every module back to its recommended setting?", "Reset", true))) return;
+        try {
+          groups = (await post("mobile/settings/reset/")).groups;
+          opened.clear();
+          render();
+          toast("The app shows the recommended modules again.");
+        } catch (e) {
+          toastError(e);
+        }
+      });
+    });
+  </script>
+</Portal>

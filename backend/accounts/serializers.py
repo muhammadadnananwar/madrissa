@@ -6,6 +6,7 @@ from core.branching import unscoped
 from core.models import AuditLog, Branch
 from core.roles import R, is_super_admin
 from core.serializers import LabeledModelSerializer
+from mobile.auth import CLIENT_CLAIM, MOBILE
 
 from .models import User
 
@@ -103,7 +104,17 @@ def user_payload(user, request=None):
 
 
 class LoginSerializer(TokenObtainPairSerializer):
+    # Sent by the mobile app. The tokens remember it, also after a refresh, so the server knows which modules to allow.
+    client = serializers.ChoiceField(choices=[MOBILE], required=False, write_only=True)
+
+    def get_token(self, user):
+        token = super().get_token(user)
+        if self._client:
+            token[CLIENT_CLAIM] = self._client
+        return token
+
     def validate(self, attrs):
+        self._client = attrs.get("client")
         data = super().validate(attrs)
         data["user"] = user_payload(self.user, self.context.get("request"))
         self.user.last_seen = timezone.now()

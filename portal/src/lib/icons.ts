@@ -81,6 +81,7 @@ const P: Record<string, string> = {
   print: "M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z",
   refresh: "M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0114.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0020.5 15",
   chart: "M3 3v18h18M7 14l4-4 4 4 5-5",
+  phone: "M7 2h10v20H7zM11 18h2",
   id: "M3 5h18v14H3zM8 11a2 2 0 100-4 2 2 0 000 4zM5 16c.5-2 2-3 3-3s2.5 1 3 3M14 9h4M14 13h4",
 };
 export function iconSvg(name: string): string {

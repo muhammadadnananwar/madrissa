@@ -36,6 +36,11 @@ class DailyEntrySerializer(serializers.Serializer):
     tajweed_rating = serializers.IntegerField(required=False, default=0, min_value=0, max_value=10)
     remarks = serializers.CharField(required=False, allow_blank=True, default="")
 
+    def to_internal_value(self, data):
+        # the sheet hands out null for what is not entered yet, and gets it back like that
+        return super().to_internal_value({k: v for k, v in data.items()
+                                          if v is not None or k not in self.fields or self.fields[k].allow_null})
+
 
 class DailySheetSerializer(serializers.Serializer):
     section = serializers.IntegerField()

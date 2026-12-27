@@ -118,7 +118,7 @@ class StudentHifzSummaryView(APIView):
         recent = HifzRecord.objects.filter(student=st).select_related("teacher").order_by("-date")
         month = recent.filter(date__gte=timezone.localdate() - timedelta(days=30))
         agg = month.aggregate(days=Count("id"), mistakes=Sum("mistakes"), lines=Sum("sabaq_lines"), tajweed=Avg("tajweed_rating"))
-        quality = dict(month.values_list("sabaq_quality").annotate(c=Count("id")))
+        quality = dict(month.order_by().values_list("sabaq_quality").annotate(c=Count("id")))
         memorized = sum(1 for g in grid if g["status"] in ("memorized", "tested"))
         records = []
         for h in recent[:60]:

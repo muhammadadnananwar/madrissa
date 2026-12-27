@@ -280,7 +280,7 @@ class MyAttendanceView(APIView):
         if allowed is not None and sid not in allowed:
             raise PermissionDenied()
         qs = StudentAttendance.objects.filter(student_id=sid, subject__isnull=True).order_by("-date")
-        summary = dict(qs.values_list("status").annotate(c=Count("id")))
+        summary = dict(qs.order_by().values_list("status").annotate(c=Count("id")))
         return Response({"student": sid, "summary": summary, "percentage": attendance_percentage(summary),
                          "records": [{"date": a.date, "status": a.status, "status_display": a.get_status_display(),
                                       "remarks": a.remarks} for a in qs[:120]]})

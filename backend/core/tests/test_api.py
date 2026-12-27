@@ -306,6 +306,22 @@ class WorkflowTests(DemoDataTestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(c.get(f"/api/hifz/students/{sid}/").status_code, 200)
 
+    def test_hifz_daily_sheet_with_blank_fields(self):
+        """Portal and app send every row back as they got it: what is not filled in is null."""
+        from academics.models import Section
+        from hifz.models import HifzRecord
+        sec = Section.objects.get(class_level__name="Hifz Class", name="Halqa A")
+        c = self.client_for("qari.yusuf")
+        day = "2020-01-01"  # nothing entered yet
+        rows = c.get(f"/api/hifz/daily/?section={sec.id}&date={day}").json()["rows"]
+        self.assertIsNone(rows[0]["mistakes"])
+        rows[0]["manzil_juz"] = "1-3"
+        r = c.post("/api/hifz/daily/", {"section": sec.id, "date": day, "program": "hifz", "records": rows}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data["count"], 1)  # untouched rows are not saved
+        saved = HifzRecord.objects.get(student_id=rows[0]["student"], date=day)
+        self.assertEqual((saved.manzil_juz, saved.mistakes, saved.sabaq_quality), ("1-3", 0, ""))
+
     def test_admission_to_enrollment(self):
         public = APIClient()
         r = public.post("/api/public/admission/", {

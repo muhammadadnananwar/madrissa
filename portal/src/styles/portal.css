@@ -401,3 +401,22 @@ kbd { font: 11px/1 var(--font); padding: 2px 5px; border: 1px solid var(--border
   .print-page { border: 0; margin: 0; max-width: none; }
   .card { box-shadow: none; }
 }
+
+/* on/off switch (a checkbox) and the module list of the Mobile app page */
+.switch { position: relative; display: inline-block; flex: none; width: 42px; height: 24px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch i { position: absolute; inset: 0; border-radius: 12px; background: #c9c8c0; pointer-events: none; transition: background .15s; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; }
+.switch input:checked + i { background: var(--brand-600); }
+.switch input:checked + i::after { transform: translateX(18px); }
+.switch input:focus-visible + i { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+.switch input:disabled + i { opacity: .5; }
+.mod-group { margin-bottom: 1rem; }
+.mod-group summary { cursor: pointer; padding: .8rem 1.1rem; font-weight: 700; }
+.mod-group summary .muted { font-weight: 500; margin-left: .4rem; }
+.mod-row { display: flex; align-items: center; gap: .9rem; padding: .75rem 1.1rem; border-top: 1px solid var(--border); }
+.mod-row > .ico { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); }
+.mod-row > .ico svg { width: 18px; height: 18px; }
+.mod-row.on > .ico { background: var(--brand-100); color: var(--brand-700); }
+.mod-row > div { flex: 1; min-width: 0; }
+.mod-row .name { font-weight: 600; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }

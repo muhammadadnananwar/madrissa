@@ -1,11 +1,12 @@
 # University of Muhammadia Saifia — Management System & Website
 
-A complete management system for an Islamic madrasa / jamia. It has three parts:
+A complete management system for an Islamic madrasa / jamia. It has four parts:
 
 | Part | Tech | Port | Purpose |
 |---|---|---|---|
 | `backend/` | Django 5+/6 · Django REST Framework · PostgreSQL | 8000 | REST API, business rules, permissions, Django admin |
 | `portal/` | Astro (SSR, vanilla TypeScript) | 4322 | Management portal for every role (students, parents, teachers, accounts, admin…) |
+| `mobile/` | React Native 0.88 · TypeScript | – | **Mobile app of the portal** for every role; the super admin decides which modules it shows |
 | `website/` | React 18 · Vite · Tailwind | 4321 | **Separate** public website: about, programs, departments, faculty, online admission, merit lists, news & events, downloads… |
 
 The website and the portal are independent sites. The website only calls the anonymous
@@ -37,6 +38,8 @@ cd portal && cp .env.example .env && npm install && npm run dev      # http://lo
 
 # 4. Website (new terminal)
 cd website && cp .env.example .env && npm install && npm run dev     # http://localhost:4321
+
+# 5. Mobile app: see "Mobile app" below
 ```
 
 Django admin (superuser tools): http://localhost:8000/django-admin/
@@ -229,6 +232,82 @@ low-stock alerts.
 **Administration:** user accounts (reset password, activate/deactivate), a full **audit trail** of every
 create, update, delete and export, global search, CSV export on every list, and printable documents
 (fee challans, receipts, payslips, certificates, ID cards, donation receipts).
+
+---
+
+## Mobile app
+
+`mobile/` is the management portal as an Android and iOS app. It is a plain React Native project with community
+libraries (no Expo) and uses the same API, accounts, roles and branch rules as the portal.
+
+### Which modules the app shows
+
+The super admin decides this in the portal under **Overview › Mobile app** (`/mobile-app`). A module can be on
+or off; it never gives a role more than that role already has in the portal. A module that is switched off disappears
+from the app within a minute, and the API refuses it to app logins (`403`, code `module_disabled`), so it is not only
+hidden. The web portal is not affected.
+
+Without any setting, 29 of the 108 modules are on: what people do every day away from a desk.
+
+| On by default | |
+|---|---|
+| Communication | notice board, messages, calendar, complaints, parent-teacher meetings |
+| Attendance & leave | mark attendance, my attendance, today's overview, staff check-in, leaves |
+| Learning & exams | timetable, courses, live classes, Quran programs, marks entry, results, certificates, date sheet |
+| Finance & HR (own or read) | my fees, finance dashboard, defaulters, expenses, advances, payslips |
+| Services | people, library, Dar-ul-Ifta questions, gate passes, visitor log |
+
+Set-up, bulk and money-recording work (payroll, invoice generation, fee payments, promotion, admissions, attendance
+reports, biometric devices, website content …) is off until the super admin turns it on. The catalogue and the defaults
+are in `backend/mobile/modules.py`.
+
+### Run it (Android)
+
+Needs Node 22+, JDK 17 and the Android SDK (`ANDROID_HOME`), with an emulator or a phone in USB debugging mode.
+
+```bash
+cd mobile
+cp .env.example .env                 # API_URL: address of the backend
+npm install
+adb reverse tcp:8000 tcp:8000        # lets the emulator / USB phone reach the backend on this computer
+npm start                            # terminal 1
+npm run android                      # terminal 2
+```
+
+- **Phone on Wi-Fi:** set `API_URL=http://<computer's address>:8000`, add that address to `DJANGO_ALLOWED_HOSTS` and run
+  the backend with `runserver 0.0.0.0:8000`.
+- `API_URL` is built into the app: build again after changing it.
+- If `runserver` reports *too many clients* from PostgreSQL, set `POSTGRES_CONN_MAX_AGE=0`.
+
+**iOS** needs a Mac: `cd mobile/ios && bundle install && bundle exec pod install`, then `npm run ios`.
+
+### Release APK / Play Store
+
+1. Set `API_URL=https://<your backend domain>` in `mobile/.env` (release builds refuse plain `http`, except to an
+   `http://` address set here).
+2. Create a key once and keep it safe; every later update must be signed with it:
+   `keytool -genkeypair -v -keystore mobile/android/release.keystore -alias ums -keyalg RSA -keysize 2048 -validity 10000`
+3. Create `mobile/android/keystore.properties` (not committed):
+   ```
+   storeFile=release.keystore
+   storePassword=…
+   keyAlias=ums
+   keyPassword=…
+   ```
+4. `cd mobile/android && ./gradlew assembleRelease` gives `app/build/outputs/apk/release/app-release.apk`;
+   `./gradlew bundleRelease` gives the bundle for the Play Store. Without step 3 the APK is signed with the debug key:
+   good for trying it, not for the store.
+
+The app id is `com.muhammadiasaifia.portal`; it cannot be changed after the first store release. Raise `versionCode` in
+`mobile/android/app/build.gradle` for every update.
+
+### Good to know
+
+- Notifications appear inside the app (Alerts). Push notifications to a locked phone would need a Firebase project.
+- Live classes on the free `meet.jit.si` open in the browser, and that server asks the teacher to log in as moderator.
+  With your own Jitsi server (`JITSI_EMBED=true`) the class runs inside the app.
+- Writing quiz questions, connecting biometric machines, CSV exports and printed registers stay in the web portal.
+- Checks: `npx tsc --noEmit`, `npm run lint`, `npm test`.
 
 ---
 
